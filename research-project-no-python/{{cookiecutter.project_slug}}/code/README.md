@@ -37,6 +37,21 @@ or mirrored to a remote repository can be listed in: `./code/configs/private_con
 
 *Fill the corresponding `*config.toml` files with your data. A script must be implemented to use these `*config.toml`.*
 
+### Secret scanning
+
+Never commit passwords or API keys. Keep them in `./code/configs/private_config.toml`, which is ignored by git.
+Before pushing to a remote repository (e.g., GitHub or GitLab),
+scan the git history for leaked secrets with [betterleaks](https://github.com/betterleaks/betterleaks)
+(install it with, e.g., `pip install betterleaks-cli` or `brew install betterleaks`):
+
+```shell
+betterleaks git . --redact
+```
+{% if cookiecutter.init_git %}
+Moreover, a pre-commit hook scans every commit (see `.pre-commit-config.yaml`).
+Activate it once with `pre-commit install` (requires [pre-commit](https://pre-commit.com),
+e.g., `pip install pre-commit`).
+{% endif %}
 ## COPYRIGHT/LICENSE
 
 *One could add information about code sharing

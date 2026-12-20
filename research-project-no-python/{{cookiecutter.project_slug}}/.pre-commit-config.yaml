@@ -1,0 +1,12 @@
+# Git hooks managed by pre-commit (https://pre-commit.com)
+# Activate once per clone with: pre-commit install
+repos:
+  - repo: local
+    hooks:
+      # Scan staged changes for secrets (API keys, tokens, passwords) before each commit
+      - id: betterleaks
+        name: Detect hardcoded secrets (betterleaks)
+        language: python
+        additional_dependencies: ["betterleaks-cli==2.0.3"]
+        entry: bash -o pipefail -c 'git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact'
+        pass_filenames: false
