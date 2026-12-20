@@ -226,12 +226,10 @@ ignore = [
 [tool.ruff.lint.extend-per-file-ignores]
 "__init__.py" = ["F401", "D104"]
 "configs.py" = ["UP036", "UP038"]
-"*.ipynb" = ["D100"]                            # ignore docsstring in notebooks
-{%- if cookiecutter.notebook == "marimo" %}
+"*.ipynb" = ["D100"] # ignore docsstring in notebooks
 # marimo notebooks: cells are functions with local imports, upper-case refs as arguments, a final `return`,
 # and a bare expression at the end displays its value
 "code/notebooks/*.py" = ["D100", "PLC0415", "N803", "PLR1711", "B018"]
-{%- endif %}
 "code/tests/*.py" = ["S101", "PLC2701"] # ignore assert statements & private name imports in tests
 
 [tool.ruff.format]
