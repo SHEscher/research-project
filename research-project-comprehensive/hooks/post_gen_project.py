@@ -113,7 +113,12 @@ FAILED_STEPS: list[str] = []
 
 
 def run(cmd: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """Run a command in the project directory (without raising an error if it fails or cannot be started)."""
+    """
+    Run a command in the project directory, without raising an error if it fails or cannot be started.
+
+    :param capture: hide the command from the output, and return its output instead of printing it
+    :return: the finished process (return code 127 if the command could not be started at all)
+    """
     if not capture:
         print(f"{GREY}$ {' '.join(cmd)}{RESET}")
     try:
@@ -159,12 +164,12 @@ def find_executable() -> str | None:
 
 
 def conda_executable() -> str:
-    """Return the conda executable."""
+    """Return the path of the conda executable, or plain 'conda' if it cannot be found."""
     return os.environ.get("CONDA_EXE") or shutil.which("conda") or "conda"
 
 
 def conda_env_prefixes() -> list[str]:
-    """Return the paths of all existing conda environments."""
+    """Return the paths of all existing conda environments (empty if conda does not answer with valid JSON)."""
     try:
         return json.loads(run([conda_executable(), "env", "list", "--json"], capture=True).stdout)["envs"]
     except (json.JSONDecodeError, KeyError):
@@ -264,11 +269,17 @@ def register_jupyter_kernel(python: Path, name: str) -> bool:
     return False
 
 
-def notebook_step(name: str, ready: bool) -> tuple[str, ...]:
-    """Return how to open the example notebook with the chosen notebook tool (text, commands)."""
+def notebook_step(env_name: str, env_ready: bool) -> tuple[str, ...]:
+    """
+    Return how to open the example notebook with the chosen notebook tool.
+
+    :param env_name: name of the environment, which is also the name of the Jupyter kernel
+    :param env_ready: whether the environment was set up (and, for Jupyter, registered as kernel)
+    :return: the text of the step, followed by the shell commands for it
+    """
     if NOTEBOOK == "jupyter":
-        if ready:
-            return (f"In Jupyter, select the kernel '{name}' to run notebooks in the project environment.",)
+        if env_ready:
+            return (f"In Jupyter, select the kernel '{env_name}' to run notebooks in the project environment.",)
         return ("To use the project environment in Jupyter, register it as kernel (see code/README.md).",)
     return ("To open the example notebook with marimo, run:", f"{RUN_PREFIX}marimo edit {NOTEBOOK_FILES['marimo']}")
 
@@ -454,9 +465,9 @@ def install_pre_commit_hook(python: Path | None) -> bool:
     return run(cmd).returncode == 0
 
 
-def activation_step(name: str, ready: bool) -> tuple[str, ...]:
+def activation_step(env_name: str, env_ready: bool) -> tuple[str, ...]:
     """Return how to use the project environment, or how to set it up if this has not been done (text, commands)."""
-    if not ready:
+    if not env_ready:
         if PACKAGE_MANAGER in {"pixi", "uv"}:
             setup = "pixi install" if PACKAGE_MANAGER == "pixi" else "uv sync"
             return (f"To set up the {PACKAGE_MANAGER} environment (see README.md), run:", setup)
@@ -465,7 +476,7 @@ def activation_step(name: str, ready: bool) -> tuple[str, ...]:
     return {
         "pixi": ("To use the pixi environment, run:", "pixi shell  # or: pixi run <command>"),
         "uv": ("To use the uv environment, run:", f"{venv_activate}  # or: uv run <command>"),
-        "conda": ("To activate the conda environment, run:", f"conda activate {name}"),
+        "conda": ("To activate the conda environment, run:", f"conda activate {env_name}"),
         "pip": ("To activate the virtual environment, run:", venv_activate),
     }[PACKAGE_MANAGER]
 
@@ -501,10 +512,18 @@ def print_next_steps(
     git_step: tuple[str, ...] | None,
     pre_commit_installed: bool,
 ) -> None:
-    """Print the next steps for the user (all commands are meant to be run in the project folder)."""
+    """
+    Print the next steps for the user (all commands are meant to be run in the project folder).
+
+    :param env_name: name of the environment, which is also the name of the Jupyter kernel
+    :param env_ready: whether the environment was set up
+    :param notebook_ready: whether the notebook tool can use the environment
+    :param git_step: how to finish the git setup by hand (None if git is done)
+    :param pre_commit_installed: whether the git pre-commit hook is installed
+    """
     print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
     print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY)}")
-    print_step(*activation_step(env_name, ready=env_ready))
+    print_step(*activation_step(env_name, env_ready=env_ready))
     if git_step is not None:
         print_step(*git_step)
     if not pre_commit_installed:
@@ -513,7 +532,7 @@ def print_next_steps(
             "(pre-commit comes with the 'dev' dependency group of the environment):",
             f"{RUN_PREFIX}pre-commit install",
         )
-    print_step(*notebook_step(env_name, ready=notebook_ready))
+    print_step(*notebook_step(env_name, env_ready=notebook_ready))
     print_step(
         "The template comes with example files (data, literature, code, etc.).\n"
         "After orientation, review and delete them by running:",

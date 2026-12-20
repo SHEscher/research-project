@@ -37,7 +37,7 @@ if (!dir.exists(.configs_dir)) {
 
 # --- Load and merge config.toml, then the private _*.toml files (sorted) ---
 .merge_lists <- function(base, new) {
-    # Recursively merge two nested lists (new values override base)
+    # Recursively merge two nested lists; values in `new` replace the ones in `base`
     for (name in names(new)) {
         if (is.list(base[[name]]) && is.list(new[[name]])) {
             base[[name]] <- .merge_lists(base[[name]], new[[name]])
@@ -78,12 +78,14 @@ if (!is.null(config$paths$PROJECT_ROOT)) {
 
 # --- Resolve relative paths to absolute paths ---
 .resolve_paths <- function(lst, parent_path) {
+    # Resolve relative paths against the project root, recursion keeps the nesting of the config
     for (name in names(lst)) {
         val <- lst[[name]]
         if (is.list(val)) {
             lst[[name]] <- .resolve_paths(val, parent_path)
         } else if (is.character(val) && !startsWith(val, "/")) {
-            # Resolve relative paths (those starting with "./" or lacking "/")
+            # Relative paths are those starting with "./" or with a plain folder name
+            # TODO: treat Windows absolute paths (C:/...) as absolute, they do not start with "/"
             candidate <- file.path(parent_path, val)
             if (grepl("^\\./|^[^/]", val)) {
                 lst[[name]] <- normalizePath(candidate, mustWork = FALSE)

@@ -42,7 +42,7 @@ PRIVATE_CONFIG_PATTERN = "_*.toml"  # private config files (ignored by git), e.g
 
 
 def _iter_nested_dicts(nested_dict: dict[str, Any]) -> Any:
-    """Create a generator iterating over values in nested dicts."""
+    """Yield all values of the nested dicts (the dicts themselves are not yielded)."""
     for value in nested_dict.values():
         if isinstance(value, dict):
             yield from _iter_nested_dicts(value)
@@ -51,14 +51,14 @@ def _iter_nested_dicts(nested_dict: dict[str, Any]) -> Any:
 
 
 def _create_parent_dirs(config_as_dict: dict[str, Any]) -> None:
-    """Create parent dirs of log files."""
+    """Create the parent folders of all log files named in the given dict."""
     for value in _iter_nested_dicts(config_as_dict):
         if isinstance(value, str) and value.endswith(".log"):
             Path(PROJECT_ROOT, value).parent.mkdir(parents=True, exist_ok=True)
 
 
 def _read_toml(path: Path) -> dict[str, Any]:
-    """Read a TOML file into a dict."""
+    """Read a TOML file from disk into a dict."""
     with path.open("rb") as f:
         return tomllib.load(f)
 
@@ -99,7 +99,7 @@ class _CONFIG:
     """Configuration object."""
 
     def __init__(self, config_dict: dict | None = None):
-        """Initialise _CONFIG class object."""
+        """Create the config object, and load the given entries into it (see update())."""
         if config_dict is not None:
             self.update(config_dict)
 
@@ -134,7 +134,7 @@ class _CONFIG:
         return str_out + ")"
 
     def update(self, new_configs: dict[str, Any]):
-        """Update the config object with new entries."""
+        """Add entries from a dict: nested dicts become _CONFIG objects, as do dicts inside lists and tuples."""
         for k, val in new_configs.items():
             if isinstance(val, (list, tuple)):
                 setattr(self, k, [_CONFIG(x) if isinstance(x, dict) else x for x in val])
@@ -158,7 +158,7 @@ class _CONFIG:
                 print("\t" * indent + f"{key}: " + (f"'{_val}'" if isinstance(val, str) else f"{val}"))
 
     def asdict(self):
-        """Convert config object to dict."""
+        """Return the entries as a nested dict (lists are returned as they are, not converted entry by entry)."""
         dict_out = {}
         for key, val in self.__dict__.items():
             if isinstance(val, _CONFIG):

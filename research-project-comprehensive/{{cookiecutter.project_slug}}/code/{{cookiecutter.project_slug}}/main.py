@@ -19,9 +19,10 @@ logger = logging.getLogger(__name__)
 
 def main():
     """
-    Run the main.
+    Run the example entry point of the template.
 
-    This uses the configs and logs a message, which demonstrates how the `research-project` is structured.
+    It reads a private config entry (without printing the value), prints a path built from the public config, and
+    writes a log message. Replace the body with your own analysis.
     """
     # First, we extract a variable from the config object.
     # The variable 'service_x.api_key' comes from the private config file `code/configs/_config.toml` (git-ignored).
