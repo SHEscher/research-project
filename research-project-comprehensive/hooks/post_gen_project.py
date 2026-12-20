@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -55,6 +56,12 @@ MANIFEST_HEADER = (
     "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
     "# [[examples]] lists the example files of the project template (path = SHA-256 at creation).\n"
     "# Run `scilaunch clean` to review and delete them. Remove an entry to keep a file as your own.\n"
+    "# [[notes]] marks the note about them in README.md (SHA-256 of its text), removed once they are gone.\n"
+)
+# The note about the example files in README.md, between marker lines (found the same way by scilaunch's clean.py)
+EXAMPLES_NOTE = re.compile(
+    r"^[ \t]*<!--[ \t]*scilaunch:examples[ \t]*-->[ \t]*\r?\n(.*?)^[ \t]*<!--[ \t]*/scilaunch:examples[ \t]*-->",
+    re.MULTILINE | re.DOTALL,
 )
 EXAMPLE_STAGES = [
     {
@@ -258,8 +265,22 @@ def collect_examples() -> list[dict]:
     return stages
 
 
-def write_manifest(stages: list[dict]) -> None:
-    """Write the project file .scilaunch, which tags the example files for `scilaunch clean`."""
+def examples_note_hash() -> str | None:
+    """Return the SHA-256 hash of the note about the example files in README.md (None if its markers are missing)."""
+    match = EXAMPLES_NOTE.search((PROJECT_DIRECTORY / "README.md").read_text(encoding="utf-8"))
+    if match is None:
+        return None
+    # The normalization (whitespace collapsed) must match note_hash() in scilaunch's clean.py
+    return hashlib.sha256(" ".join(match.group(1).split()).encode("utf-8")).hexdigest()
+
+
+def write_manifest(stages: list[dict], note_sha: str | None) -> None:
+    """
+    Write the project file .scilaunch, which tags the example files for `scilaunch clean`.
+
+    With `note_sha`, it also lists the note about the example files in README.md, which `scilaunch clean` removes
+    once no example files are left.
+    """
     lines = [
         MANIFEST_HEADER,
         "[template]",
@@ -280,6 +301,8 @@ def write_manifest(stages: list[dict]) -> None:
             *(f"{toml_str(file)} = {toml_str(sha)}" for file, sha in stage["files"].items()),
             "",
         ]
+    if note_sha is not None:
+        lines += ["[[notes]]", 'file = "README.md"', f"sha256 = {toml_str(note_sha)}", ""]
     MANIFEST.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -381,7 +404,7 @@ if __name__ == "__main__":
 
     # Tag the example files (before anything else changes them)
     example_stages = collect_examples()
-    write_manifest(example_stages)
+    write_manifest(example_stages, note_sha=examples_note_hash())
 
     # Set up the environment first, so that lock files are part of the first commit
     env_python_path, env_name = setup_environment()
