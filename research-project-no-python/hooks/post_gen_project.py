@@ -14,12 +14,15 @@ import subprocess
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_DIRECTORY = Path.cwd().resolve()  # os.path.realpath(os.path.curdir)
 PROJECT_GITIGNORE = PROJECT_DIRECTORY / ".gitignore"
-LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders
-data/
+LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders (their contents are ignored, but their READMEs are tracked)
+data/*
+!data/README.md
 literature/pdfs/
-organization/
+organization/*
+!organization/README.md
 publications/
-results/
+results/*
+!results/README.md
 
 # Private configs (e.g., passwords, API keys): code/configs/_*.toml, such as _config.toml
 code/configs/_*.toml
