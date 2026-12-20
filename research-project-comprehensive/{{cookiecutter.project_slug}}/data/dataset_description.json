@@ -1,10 +1,10 @@
 {
-    "Name": "Raw data of {{ cookiecutter.project_name }}",
+    "Name": "Raw data of {{ cookiecutter.project_name | replace("\\", "\\\\") | replace('"', '\\"') }}",
     "BIDSVersion": "1.8.0",
     "DatasetType": "raw",
     "License": "{{ cookiecutter.open_source_license }}",
     "Authors": [
-        "{{ cookiecutter.full_name }}",
+        "{{ cookiecutter.full_name | replace("\\", "\\\\") | replace('"', '\\"') }}",
         "Paul Broca"
       ],
     "Acknowledgements": "[EXAMPLE] Special thanks to Korbinian Brodmann for help in formatting this dataset in BIDS. We thank Alan Lloyd Hodgkin and Andrew Huxley for helpful comments and discussions about the experiment and manuscript; Hermann Ludwig Helmholtz for administrative support; and Claudius Galenus for providing data for the medial-to-lateral index analysis.",

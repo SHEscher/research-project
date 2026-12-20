@@ -1,8 +1,8 @@
 """
 Top-level package for {{ cookiecutter.project_name }}.
 
-Submodules imported here are accessible directly via ``import {{ cookiecutter.project_name }}``
-(e.g., ``{{ cookiecutter.project_name }}.preprocessing``).
+Submodules imported here are accessible directly via ``import {{ cookiecutter.project_slug }}``
+(e.g., ``{{ cookiecutter.project_slug }}.preprocessing``).
 Add or remove imports below as your project evolves — only expose what a package user should use.
 """
 

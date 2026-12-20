@@ -1,16 +1,31 @@
 # Check this for proper formatting: https://packaging.python.org/en/latest/specifications/declaring-project-metadata/#declaring-project-metadata
+{#- Free text in TOML strings: escape backslashes and double quotes (non-ASCII characters stay readable) #}
+{%- set description = cookiecutter.project_short_description.rstrip(".") | replace("\\", "\\\\") | replace('"', '\\"') %}
+{%- set full_name = cookiecutter.full_name | replace("\\", "\\\\") | replace('"', '\\"') %}
+{%- set email = cookiecutter.email | replace("\\", "\\\\") | replace('"', '\\"') %}
+{#- SPDX license identifiers (no license fields if the license is added later, the hook deletes LICENSE then) #}
+{%- set spdx = {
+    "MIT license": "MIT",
+    "BSD license": "BSD-3-Clause",
+    "ISC license": "ISC",
+    "Apache Software License 2.0": "Apache-2.0",
+    "GNU General Public License v3": "GPL-3.0-or-later",
+}.get(cookiecutter.open_source_license) %}
 [project]
-name = "{{ cookiecutter.project_name }}"
+name = "{{ cookiecutter.project_slug }}"
 version = "{{ cookiecutter.version }}"
-description = "{{ cookiecutter.project_short_description.rstrip(".") }}."
+description = "{{ description }}."
 readme = "README.md"
 requires-python = ">={{ cookiecutter.python_version }}"
-license = { file = "LICENSE" }
+{%- if spdx %}
+license = "{{ spdx }}"
+license-files = ["LICENSE"]
+{%- endif %}
 authors = [
-    { name = "{{ cookiecutter.full_name }}", email = "{{ cookiecutter.email }}" },
+    { name = "{{ full_name }}", email = "{{ email }}" },
 ]
 maintainers = [
-    { name = "{{ cookiecutter.full_name }}", email = "{{ cookiecutter.email }}" },
+    { name = "{{ full_name }}", email = "{{ email }}" },
 ]
 keywords = ["very", "great", "study"] # TODO: change to actual keywords
 # Check for classifiers: https://pypi.org/classifiers/
@@ -63,7 +78,7 @@ python = "{{ cookiecutter.python_version }}.*"
 
 # Install the research code in editable mode (the [project] dependencies are added automatically)
 [tool.pixi.pypi-dependencies]
-"{{ cookiecutter.project_name }}" = { path = ".", editable = true }
+{{ cookiecutter.project_slug }} = { path = ".", editable = true }
 
 # Include the 'dev' dependency group in the default environment
 [tool.pixi.environments]
@@ -80,16 +95,6 @@ default = { features = ["dev"], solve-group = "default" }
 # For a command line interface (CLI) [uncomment and/or adopt the following if needed]
 # [project.scripts]
 # {{ cookiecutter.project_slug }} = "{{ cookiecutter.project_slug }}.main:main"
-
-[tool.setuptools]
-platforms = [
-    "unix",
-    "linux",
-    "osx",
-    "cygwin",
-    "win32",
-] # TODO: keep only intended platforms
-zip-safe = false
 
 # To automatically find the package(s) (Beta feature (Oct, 2022)):
 [tool.setuptools.packages.find]
@@ -112,26 +117,12 @@ exclude = ["tests", "notebooks", "configs"]
 # ALL BELOW WAS ALREADY PART OF pyproject.toml [Oct, 2022]
 
 [build-system]
-requires = ["setuptools>=62.0", "wheel"]
+requires = ["setuptools>=77"] # >=77: SPDX license expression & license-files (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [tool.pytest.ini_options]
 #addopts = "--cov={{ cookiecutter.project_slug }}"
 testpaths = ["code/tests"]
-
-[tool.mypy]
-mypy_path = "code"
-check_untyped_defs = true
-disallow_any_generics = true
-ignore_missing_imports = true
-no_implicit_optional = true
-show_error_codes = true
-strict_equality = true
-warn_redundant_casts = true
-warn_return_any = true
-warn_unreachable = true
-warn_unused_configs = true
-no_implicit_reexport = true
 
 [tool.coverage.run] # https://coverage.readthedocs.io/en/latest/config.html
 data_file = "code/tests/.coverage"
@@ -148,6 +139,7 @@ include = ["*.py", "*.pyi", "**/pyproject.toml", "*.ipynb"]
 
 # Exclude a variety of commonly ignored directories:
 extend-exclude = [
+    ".pixi", # pixi environments (ruff skips .venv by default)
     "code/configs",
     "data",
     "literature",
