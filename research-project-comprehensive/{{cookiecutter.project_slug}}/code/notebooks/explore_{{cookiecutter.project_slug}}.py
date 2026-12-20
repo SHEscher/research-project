@@ -53,7 +53,8 @@ def _(mo):
 @app.cell
 def _(Path, config, np, params, paths):
     print("Current WD:", Path.cwd())
-    print(f"Access service x using my private key: {config.service_x.api_key}")
+    # Never print secret values (e.g., API keys from code/configs/_config.toml), only whether they are set
+    print("API key for service x is set:", hasattr(config, "service_x") and bool(config.service_x.api_key))
 
     print("array:", np.array([1, 2, 3]))
 

@@ -1,6 +1,6 @@
 # Title: configs
 # Description:  Configurations for the {{ cookiecutter.project_name }} project.
-#               Reads all *config.toml files from the configs/ folder and provides
+#               Reads config.toml and the private _*.toml files from the configs/ folder and provides
 #               config, paths, params, PROJECT_NAME, and PROJECT_ROOT for use in R scripts.
 #
 # Usage:
@@ -9,8 +9,11 @@
 #   # Example: print(config$paths$data_dir) or print(PROJECT_ROOT)
 #
 # Note:
-#   * store private configs in the same folder as 'config.toml', namely: "./[PRIVATE_PREFIX]_configs.toml"
-#   * keep the prefix such that it is ignored by git
+#   * store private configs (e.g., passwords, API keys) next to 'config.toml' in files named "_*.toml",
+#     e.g., "code/configs/_config.toml" (see "private_config.example.toml"), which are ignored by git
+#   * 'config.toml' is loaded first, then the private files in sorted order (deep-merged)
+#   * the project root is the folder two levels above the configs/ folder (code/configs/),
+#     unless 'paths.PROJECT_ROOT' is set in a config file
 #
 # Author: Simon M. Hofmann
 # GitHub: SHEscher
@@ -32,7 +35,7 @@ if (!dir.exists(.configs_dir)) {
     .configs_dir <- "code/configs"
 }
 
-# --- Load and merge all *config.toml files ---
+# --- Load and merge config.toml, then the private _*.toml files (sorted) ---
 .merge_lists <- function(base, new) {
     # Recursively merge two nested lists (new values override base)
     for (name in names(new)) {
@@ -46,10 +49,14 @@ if (!dir.exists(.configs_dir)) {
 }
 
 config <- list()
-.config_files <- sort(list.files(.configs_dir, pattern = "config\\.toml$", full.names = TRUE))
+.config_files <- file.path(.configs_dir, "config.toml")
+.config_files <- c(
+    .config_files[file.exists(.config_files)],
+    sort(list.files(.configs_dir, pattern = "^_.*\\.toml$", full.names = TRUE), method = "radix")  # C-locale order
+)
 
 if (length(.config_files) == 0) {
-    warning("No *config.toml files found in: ", .configs_dir)
+    warning("No config files (config.toml, _*.toml) found in: ", .configs_dir)
 } else {
     for (.cf in .config_files) {
         .parsed <- parseTOML(.cf)
@@ -64,20 +71,8 @@ PROJECT_NAME <- config$PROJECT_NAME
 if (!is.null(config$paths$PROJECT_ROOT)) {
     PROJECT_ROOT <- normalizePath(config$paths$PROJECT_ROOT, mustWork = FALSE)
 } else {
-    # Walk up from the configs dir to find the project root (the folder named PROJECT_NAME)
-    .candidate <- normalizePath(.configs_dir, mustWork = FALSE)
-    PROJECT_ROOT <- NULL
-    while (.candidate != dirname(.candidate)) {
-        if (basename(.candidate) == PROJECT_NAME) {
-            PROJECT_ROOT <- .candidate
-            break
-        }
-        .candidate <- dirname(.candidate)
-    }
-    if (is.null(PROJECT_ROOT)) {
-        PROJECT_ROOT <- getwd()
-        warning("Could not determine PROJECT_ROOT; falling back to working directory: ", PROJECT_ROOT)
-    }
+    # The project root is two levels above the configs dir: PROJECT_ROOT/code/configs/
+    PROJECT_ROOT <- normalizePath(file.path(.configs_dir, "..", ".."), mustWork = FALSE)
     config$paths$PROJECT_ROOT <- PROJECT_ROOT
 }
 
@@ -121,7 +116,7 @@ cat(paste0(
 
 # Clean up helper objects
 rm(list = intersect(
-    c(".configs_dir", ".config_files", ".cf", ".parsed", ".candidate", ".w",
+    c(".configs_dir", ".config_files", ".cf", ".parsed", ".w",
       ".merge_lists", ".resolve_paths"),
     ls(all.names = TRUE)
 ))

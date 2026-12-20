@@ -32,14 +32,19 @@ R-scripts can be stored in `./code/Rscripts/`.*.
 
 Paths to data, parameter settings, etc. can be stored in the config file: `./code/configs/config.toml`
 
-Private config files that contain, e.g., passwords, and therefore should not be shared,
-or mirrored to a remote repository can be listed in: `./code/configs/private_config.toml`
+Private configs that contain, e.g., passwords, and therefore should not be shared,
+or mirrored to a remote repository can be stored in: `./code/configs/_config.toml`.
+All files named `_*.toml` in `./code/configs/` are ignored by git.
+The tracked file `./code/configs/private_config.example.toml` shows which private entries the code expects
+(with placeholder values). In a fresh clone of the project, copy it to `_config.toml` and fill in your values.
 
-*Fill the corresponding `*config.toml` files with your data. A script must be implemented to use these `*config.toml`.*
+*Fill the config files with your data.*
+For *R*, `./code/Rscripts/configs.R` loads `config.toml` first, then the private files `_*.toml` in sorted order
+(deep-merged). For other languages, a script must be implemented to use these config files in a similar way.
 
 ### Secret scanning
 
-Never commit passwords or API keys. Keep them in `./code/configs/private_config.toml`, which is ignored by git.
+Never commit passwords or API keys. Keep them in `./code/configs/_config.toml`, which is ignored by git.
 Before pushing to a remote repository (e.g., GitHub or GitLab),
 scan the git history for leaked secrets with [betterleaks](https://github.com/betterleaks/betterleaks)
 (install it with, e.g., `pip install betterleaks-cli` or `brew install betterleaks`):

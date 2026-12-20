@@ -78,11 +78,16 @@ e.g., [reticulate](https://rstudio.github.io/reticulate/)*.
 
 Paths to data, parameter settings, etc. are stored in the config file: `./code/configs/config.toml`
 
-Private config files that contain, e.g., passwords, and therefore should not be shared,
-or mirrored to a remote repository can be listed in: `./code/configs/private_config.toml`
+Private configs that contain, e.g., passwords, and therefore should not be shared,
+or mirrored to a remote repository can be stored in: `./code/configs/_config.toml`.
+All files named `_*.toml` in `./code/configs/` are ignored by git.
+The tracked file `./code/configs/private_config.example.toml` shows which private entries the code expects
+(with placeholder values). In a fresh clone of the project, copy it to `_config.toml` and fill in your values.
 
-Both files will be read out by the script in `./code/{{ cookiecutter.project_slug }}/configs.py` (or `./code/Rscripts/configs.R` for R).
-Keep both config toml files and the script in the places where they are.
+The script in `./code/{{ cookiecutter.project_slug }}/configs.py` (or `./code/Rscripts/configs.R` for R) loads `config.toml` first,
+then the private files `_*.toml` in sorted order; their values update (deep-merge) the values of `config.toml`.
+Paths are relative to the project root (the folder that contains `code/`).
+Keep the config files and the script in the places where they are.
 
 To use your configs in your `Python` scripts, do the following:
 
@@ -98,7 +103,7 @@ path_to_data = paths.DATA
 # Get parameter from config
 weight_decay = config.params.weight_decay
 
-# Get private parameter from config
+# Get private parameter from config (never print or log its value)
 api_key = config.service_x.api_key
 ```
 
@@ -110,13 +115,13 @@ path_to_data <- config$paths$DATA
 weight_decay <- config$params$weight_decay
 ```
 
-*Fill the corresponding `*config.toml` files with your data.*
+*Fill the config files with your data.*
 
-For other programming languages, corresponding scripts must be implemented to use these `*config.toml` files in a similar way.
+For other programming languages, corresponding scripts must be implemented to use these config files in a similar way.
 
 ### Secret scanning
 
-Never commit passwords or API keys. Keep them in `./code/configs/private_config.toml`, which is ignored by git.
+Never commit passwords or API keys. Keep them in `./code/configs/_config.toml`, which is ignored by git.
 Before pushing to a remote repository (e.g., GitHub or GitLab),
 scan the git history for leaked secrets with [betterleaks](https://github.com/betterleaks/betterleaks):
 

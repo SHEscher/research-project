@@ -3,8 +3,12 @@ Configurations for the {{ cookiecutter.project_name }} project.
 
 Note:
 ----
-    * store private configs in the same folder as 'config.toml', namely: "./[PRIVATE_PREFIX]_configs.toml"
-    * keep the prefix such that it is ignored by git
+    * store private configs (e.g., passwords, API keys) next to 'config.toml' in files named "_*.toml",
+      e.g., "code/configs/_config.toml" (see "private_config.example.toml"), which are ignored by git
+    * 'config.toml' is loaded first, then the private files in sorted order; their values update (deep-merge)
+      the values of 'config.toml'
+    * the project root is the folder two levels above this file (code/{{ cookiecutter.project_slug }}/configs.py),
+      unless 'paths.PROJECT_ROOT' is set in a config file
 
 Alternatives:
 -----------
@@ -34,6 +38,13 @@ import logging.config
 from pathlib import Path
 from typing import Any
 
+# %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
+
+# Folder of the config files: code/configs/ (this file is in code/{{ cookiecutter.project_slug }}/)
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+PUBLIC_CONFIG = "config.toml"  # shared config file (tracked by git)
+PRIVATE_CONFIG_PATTERN = "_*.toml"  # private config files (ignored by git), e.g., "_config.toml"
+
 # %% Config class & functions ><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 
@@ -53,6 +64,46 @@ def _create_parent_dirs(config_as_dict: dict[str, Any]) -> None:
             Path(PROJECT_ROOT, value).parent.mkdir(parents=True, exist_ok=True)
 
 
+def _read_toml(path: Path) -> dict[str, Any]:
+    """Read a TOML file into a dict."""
+    if sys.version_info >= (3, 11):
+        with path.open("rb") as f:
+            return toml.load(f)
+    return toml.load(str(path))
+
+
+def _deep_merge(base: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """Merge nested dicts recursively: values of `new` update the values of `base` (returns a new dict)."""
+    merged = dict(base)
+    for key, value in new.items():
+        if isinstance(merged.get(key), dict) and isinstance(value, dict):
+            merged[key] = _deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def _config_files(config_dir: str | Path) -> list[Path]:
+    """Return the config files in the order they are loaded: 'config.toml', then the private files (sorted)."""
+    config_dir = Path(config_dir)
+    public_config = config_dir / PUBLIC_CONFIG
+    if not public_config.is_file():
+        msg = (
+            f"Config file '{public_config}' not found. Is the project installed in editable mode "
+            "(e.g., `uv sync` or `pip install -e .`)?"
+        )
+        raise FileNotFoundError(msg)
+    return [public_config, *sorted(config_dir.glob(PRIVATE_CONFIG_PATTERN))]
+
+
+def _load_configs(config_dir: str | Path) -> dict[str, Any]:
+    """Load and deep-merge all config files in the given folder (see _config_files() for the order)."""
+    merged: dict[str, Any] = {}
+    for config_file in _config_files(config_dir):
+        merged = _deep_merge(merged, _read_toml(config_file))
+    return merged
+
+
 class _CONFIG:
     """Configuration object."""
 
@@ -60,6 +111,17 @@ class _CONFIG:
         """Initialise _CONFIG class object."""
         if config_dict is not None:
             self.update(config_dict)
+
+    def __getattr__(self, name: str):
+        """Raise an AttributeError that explains where to set a missing config entry."""
+        # Only called if the attribute is not found the usual way
+        if name.startswith("_"):  # internals (e.g., of copy, pickle, IPython): plain error
+            raise AttributeError(name)
+        msg = (
+            f"No config entry '{name}'. Set it in 'code/configs/{PUBLIC_CONFIG}', or, if it is private "
+            "(e.g., a password or API key), in 'code/configs/_config.toml' (see 'private_config.example.toml')."
+        )
+        raise AttributeError(msg)
 
     def __repr__(self):
         """Implement __repr__ of _CONFIG."""
@@ -142,10 +204,6 @@ def _set_wd(new_dir: str | Path) -> None:
 
     :param new_dir: name of new working directory (must be in the project folder)
     """
-    if PROJECT_NAME not in str(Path.cwd()):
-        msg = f"Current working dir '{Path.cwd()}' is outside of project '{PROJECT_NAME}'."
-        raise OSError(msg)
-
     print("\033[94m" + f"Current working dir:\t{Path.cwd()}" + "\033[0m")  # print blue
 
     # Check if new_dir is a folder path or just a folder name
@@ -192,13 +250,8 @@ def _set_wd(new_dir: str | Path) -> None:
 # Instantiate config object
 config = _CONFIG()  # ready for import in other scripts
 
-# Load config file(s)
-for config_file in Path(__file__).parent.glob("../configs/*config.toml"):
-    if sys.version_info >= (3, 11):
-        with config_file.open("rb") as f:
-            config.update(new_configs=toml.load(f))
-    else:
-        config.update(new_configs=toml.load(str(config_file)))
+# Load config files: 'config.toml' first, then the private files '_*.toml' (sorted), deep-merged
+config.update(new_configs=_load_configs(CONFIG_DIR))
 
 # Extract some useful globals
 PROJECT_NAME = config.PROJECT_NAME  # ready for import in other scripts
@@ -207,7 +260,8 @@ PROJECT_NAME = config.PROJECT_NAME  # ready for import in other scripts
 if hasattr(config.paths, "PROJECT_ROOT"):
     PROJECT_ROOT = config.paths.PROJECT_ROOT  # ready for import in other scripts
 else:
-    PROJECT_ROOT = __file__[: __file__.find(PROJECT_NAME) + len(PROJECT_NAME)]
+    # The project root is two levels above this file: PROJECT_ROOT/code/{{ cookiecutter.project_slug }}/configs.py
+    PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
     # Set the root path to the config file & update paths
     config.paths.PROJECT_ROOT = PROJECT_ROOT
     config.paths.update_paths()

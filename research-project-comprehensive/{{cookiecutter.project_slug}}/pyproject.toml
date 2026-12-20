@@ -233,7 +233,7 @@ ignore = [
 # and a bare expression at the end displays its value
 "code/notebooks/*.py" = ["D100", "PLC0415", "N803", "PLR1711", "B018"]
 {%- endif %}
-"code/tests/*.py" = ["S101", "PLC2701", "N802"] # ignore assert statements in tests, private name imports, & lowercase (tearDown, setUp)
+"code/tests/*.py" = ["S101", "PLC2701"] # ignore assert statements & private name imports in tests
 
 [tool.ruff.format]
 # Check: https://docs.astral.sh/ruff/settings/#format

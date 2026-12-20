@@ -24,8 +24,17 @@ def main():
     This uses the configs and logs a message, which demonstrates how the `research-project` is structured.
     """
     # First, we extract a variable from the config object.
-    # The variable 'service_x.api_key' comes from the private config file: `private_config.toml`.
-    print(f"Access service x using my private key: {config.service_x.api_key}")
+    # The variable 'service_x.api_key' comes from the private config file `code/configs/_config.toml` (git-ignored).
+    # Never print or log secret values, only whether they are set.
+    try:
+        api_key = config.service_x.api_key
+    except AttributeError:
+        print(
+            "No API key for service x found. Copy 'code/configs/private_config.example.toml' "
+            "to 'code/configs/_config.toml' and fill in your key."
+        )
+    else:
+        print(f"API key for service x is set: {bool(api_key)}")
 
     # Print a placeholder path from the paths object, which was generated from the (public) config file: `config.toml`.
     print(f"{paths.results.GLM}/{params.weight_decay}/")

@@ -2,14 +2,15 @@
 # Drop all relevant paths, parameters, etc. here
 # They can be accessed in the code via:
 #   from {{ cookiecutter.project_slug }}.configs import config, paths, params
-# Note, store private configs in the same folder as this file: "./[PRIVATE_PREFIX]_configs.toml"
-# They shouldn't be tracked via git
+# Note, store private configs (e.g., passwords, API keys) in the same folder as this file, in files named
+# "_*.toml", e.g., "./_config.toml" (see "./private_config.example.toml"). These are ignored by git.
+# This file is loaded first, then the private files (sorted); their values update (deep-merge) the values here.
 
 PROJECT_NAME = "{{ cookiecutter.project_slug }}"
 
 # Set paths
 [paths]
-# all paths are relative to the PROJECT_ROOT folder named '{{ cookiecutter.project_slug }}' (PROJECT_NAME)
+# all paths are relative to the PROJECT_ROOT folder (the project folder, which contains code/)
 DATA = "./data"
 RESULTS = "./results"
 CACHE = "./data/cache"

@@ -33,8 +33,8 @@ organization/
 publications/
 results/
 
-# Private configs in ./code/configs/
-*_config.toml
+# Private configs (e.g., passwords, API keys): code/configs/_*.toml, such as _config.toml
+code/configs/_*.toml
 
 """
 

@@ -1,0 +1,16 @@
+# Private config file for {{ cookiecutter.project_slug }}
+# Drop all private paths, parameters, credentials, etc. here
+# They can be accessed in the code via:
+#   from {{ cookiecutter.project_slug }}.configs import config
+#   mykey = config.service_x.api_key
+# Values here update (deep-merge) the values of config.toml. Several private files "_*.toml" are loaded in sorted order.
+# Keep the tracked "private_config.example.toml" in sync (same keys, placeholder values only),
+# so that collaborators know which private entries the code expects.
+
+[contact]
+email = "{{ cookiecutter.email | replace("\\", "\\\\") | replace('"', '\\"') }}"
+
+[service_x]
+api_key = "MY_API_KEY"
+
+# NOTE: Files named "_*.toml" in code/configs/ are ignored by git, so that you can safely store your credentials here.

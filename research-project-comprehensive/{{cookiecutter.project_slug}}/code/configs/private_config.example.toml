@@ -1,0 +1,10 @@
+# Example of the private config file for {{ cookiecutter.project_slug }} (tracked by git: placeholder values only!)
+# Copy this file to "_config.toml" in this folder and fill in your values:
+#   cp code/configs/private_config.example.toml code/configs/_config.toml
+# Files named "_*.toml" in code/configs/ are ignored by git and loaded after config.toml.
+
+[contact]
+email = "YOUR_EMAIL"
+
+[service_x]
+api_key = "YOUR_API_KEY"
