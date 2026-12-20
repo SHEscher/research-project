@@ -28,6 +28,13 @@ cookiecutter gh:SHEscher/research-project
 
 However, ideally use this template with `scilaunch` to create your project, since there is some additional magic happening in the background.
 
+### Template variables
+
+- `project_name` is free text. The default `project_slug` derives from it (`Brain Age "BA" Müller Study` → `brain_age_ba_muller_study`). The slug names the project folder and the Python package, so it must be a valid Python module name (letters, digits and `_`).
+- `full_name` and `email` default to placeholders (`NAME LASTNAME`, `NAME@EXAMPLE.com`). Set your own defaults in `~/.cookiecutterrc` (`scilaunch` creates it on its first run). `email` may be empty, then it is left out of the project files.
+- `python_version` (comprehensive variant) is a choice of 3.11 to 3.14. It becomes the minimum Python version of the project.
+- With `init_git`, the project gets its own git repository with a first commit (also when it is created inside another repository). If a git step fails, the project is kept and the remaining steps are printed to finish by hand.
+
 And this is an excerpt of what you get:
 
 ```text
