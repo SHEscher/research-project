@@ -46,8 +46,11 @@ pixi install
 
 This installs the code of the research project as a `Python` package,
 together with the development tools (`dev` dependency group in `pyproject.toml`).
+
 Run commands in the environment with `pixi run`, e.g., `pixi run pytest`, or activate it with `pixi shell`.
+
 Add packages with `pixi add <package>` (conda-forge) or `pixi add --pypi <package>` (PyPI).
+
 To manage *R* with pixi, too, uncomment `r-base` in `pyproject.toml`.
 {% elif cookiecutter.package_manager == "uv" %}
 This project uses [uv](https://docs.astral.sh/uv/) to manage its environment
@@ -60,8 +63,10 @@ uv sync
 
 This installs the code of the research project as a `Python` package,
 together with the development tools (`dev` dependency group in `pyproject.toml`).
+
 Run commands in the environment with `uv run`, e.g., `uv run pytest`,
 or activate it with `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`).
+
 Add packages with `uv add <package>`.
 {% elif cookiecutter.package_manager == "conda" %}
 In case there is no project-related conda environment yet, create one for the project:
@@ -106,8 +111,7 @@ pip install -e . --group dev
 ```
 {% else %}
 Create a project-specific environment with Python {{ cookiecutter.python_version }}
-with a tool of your choice (e.g., [pixi](https://pixi.sh), [uv](https://docs.astral.sh/uv/), `conda`, or `python -m venv`),
-and activate it.
+with a tool of your choice (e.g., [pixi](https://pixi.sh), [uv](https://docs.astral.sh/uv/), `conda`, or `python -m venv`), and activate it.
 Then install the code of the research project as a `Python` package,
 together with the development tools (`dev` dependency group in `pyproject.toml`):
 

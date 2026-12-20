@@ -3,7 +3,7 @@
 repos:
   - repo: local
     hooks:
-      # Scan staged changes for secrets (API keys, tokens, passwords) before each commit
+      # Scan staged changes for secrets (API keys, tokens, passwords) before each commit to avoid leakage into a (remote) repository
       - id: betterleaks
         name: Detect hardcoded secrets (betterleaks)
         language: python

@@ -42,7 +42,7 @@ e.g., [reticulate](https://rstudio.github.io/reticulate/)*.
 
 Paths to data, parameter settings, etc. can be stored in: `./code/configs/`
 
-### Secret scanning
+### Keep secrets save
 
 Never commit passwords or API keys. Keep them in files that are ignored by git.
 Before pushing to a remote repository (e.g., GitHub or GitLab),

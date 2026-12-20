@@ -3,7 +3,7 @@
 This hook is run after cookiecutter finishes creating the project.
 
 It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
-makes the first git commit, and installs the git pre-commit hook (secret scanning).
+makes the first git commit, and installs the git pre-commit hook.
 """
 
 # %% Import
@@ -90,7 +90,7 @@ def git_failure(message: str, remaining: list[str]) -> tuple[str, ...]:
     return (
         "To finish the git setup, fix the git problem reported above, then run:",
         *remaining,
-        "pre-commit install  # secret scanning before each commit (needs pre-commit: pip install pre-commit)",
+        "pre-commit install  # (needs pre-commit: pip install pre-commit)",
     )
 
 
@@ -110,7 +110,7 @@ def git_init_and_commit() -> tuple[str, ...] | None:
             "git init --initial-branch=main",
             "git add .",
             commit,
-            "pre-commit install  # secret scanning before each commit (needs pre-commit: pip install pre-commit)",
+            "pre-commit install  # (needs pre-commit: pip install pre-commit)",
         )
 
     if not (PROJECT_DIRECTORY / ".git").exists():
@@ -145,14 +145,14 @@ def git_init_and_commit() -> tuple[str, ...] | None:
 
 def install_pre_commit_hook() -> bool:
     """
-    Install the git pre-commit hook (secret scanning with betterleaks), if pre-commit or prek is available.
+    Install the git pre-commit hook, if pre-commit or prek is available.
 
     :return: whether the hook was installed
     """
     tool = shutil.which("pre-commit") or shutil.which("prek")
     if tool is None:
         return False  # the final hints explain how to install it
-    print(f"{BLUE}\nInstalling git pre-commit hook for secret scanning ...\n{RESET}")
+    print(f"{BLUE}\nInstalling git pre-commit hook ...\n{RESET}")
     try:
         return subprocess.run([tool, "install"], cwd=PROJECT_DIRECTORY, check=False).returncode == 0
     except OSError as error:
@@ -215,7 +215,7 @@ if __name__ == "__main__":
         # Remove .gitignore file
         # PROJECT_GITIGNORE.unlink()
 
-        # Without git, there is no use for the pre-commit hook (secret scanning)
+        # Without git, there is no use for the pre-commit hook
         (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
 
     # Next steps (all commands are meant to be run in the project folder)

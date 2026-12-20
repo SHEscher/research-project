@@ -6,7 +6,7 @@ It cleans up the project folder (incl. .DS_Store files and __pycache__ folders c
 tags the template's example files in the project file .scilaunch,
 sets up the project environment with the chosen package manager (and a Jupyter kernel, if Jupyter is the chosen
 notebook tool), makes the first git commit
-(incl. lock files, without the example files), and installs the git pre-commit hook (secret scanning).
+(incl. lock files, without the example files), and installs the git pre-commit hook.
 """
 
 # %% Import
@@ -378,7 +378,7 @@ def git_failure(message: str, remaining: list[str]) -> tuple[str, ...]:
     return (
         "To finish the git setup, fix the git problem reported above, then run:",
         *remaining,
-        f"{RUN_PREFIX}pre-commit install  # secret scanning before each commit",
+        f"{RUN_PREFIX}pre-commit install",
     )
 
 
@@ -398,7 +398,7 @@ def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
             "git init --initial-branch=main",
             "git add .",
             commit,
-            f"{RUN_PREFIX}pre-commit install  # secret scanning before each commit",
+            f"{RUN_PREFIX}pre-commit install",
         )
 
     if not (PROJECT_DIRECTORY / ".git").exists():
@@ -438,7 +438,7 @@ def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
 
 def install_pre_commit_hook(python: Path | None) -> bool:
     """
-    Install the git pre-commit hook (secret scanning with betterleaks).
+    Install the git pre-commit hook.
 
     Use pre-commit from the project environment, or else pre-commit or prek on the PATH.
 
@@ -450,7 +450,7 @@ def install_pre_commit_hook(python: Path | None) -> bool:
         cmd = [tool, "install"]
     else:
         return False  # the final hints explain how to install it
-    print(f"{BLUE}\nInstalling git pre-commit hook for secret scanning ...\n{RESET}")
+    print(f"{BLUE}\nInstalling git pre-commit hook ...\n{RESET}")
     return run(cmd).returncode == 0
 
 
@@ -612,7 +612,7 @@ if __name__ == "__main__":
                 "Installing the pre-commit hook", install_pre_commit_hook, env_python_path, fallback=False
             )
     else:
-        # Without git, there is no use for the pre-commit hook (secret scanning)
+        # Without git, there is no use for the pre-commit hook
         guarded(
             "Removing .pre-commit-config.yaml",
             lambda: (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True),

@@ -119,7 +119,7 @@ weight_decay <- config$params$weight_decay
 
 For other programming languages, corresponding scripts must be implemented to use these config files in a similar way.
 
-### Secret scanning
+### Keep secrets save
 
 Never commit passwords or API keys. Keep them in `./code/configs/_config.toml`, which is ignored by git.
 Before pushing to a remote repository (e.g., GitHub or GitLab),
@@ -132,7 +132,9 @@ betterleaks git . --redact
 `betterleaks` comes with the `dev` dependency group (see above){% if cookiecutter.package_manager == "pixi" %},
 so run it in the project environment (`pixi run betterleaks ...`){% elif cookiecutter.package_manager == "uv" %},
 so run it in the project environment (`uv run betterleaks ...`){% endif %}.
+
 Moreover, a pre-commit hook scans every commit (see `.pre-commit-config.yaml`).
+
 In a fresh clone of this repository, activate the hook once with
 {% if cookiecutter.package_manager == "pixi" %}`pixi run pre-commit install`{% elif cookiecutter.package_manager == "uv" %}`uv run pre-commit install`{% else %}`pre-commit install`{% endif %}.
 {% else %}

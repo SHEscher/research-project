@@ -42,7 +42,7 @@ The tracked file `./code/configs/private_config.example.toml` shows which privat
 For *R*, `./code/Rscripts/configs.R` loads `config.toml` first, then the private files `_*.toml` in sorted order
 (deep-merged). For other languages, a script must be implemented to use these config files in a similar way.
 
-### Secret scanning
+### Keep secrets save
 
 Never commit passwords or API keys. Keep them in `./code/configs/_config.toml`, which is ignored by git.
 Before pushing to a remote repository (e.g., GitHub or GitLab),
@@ -53,7 +53,9 @@ scan the git history for leaked secrets with [betterleaks](https://github.com/be
 betterleaks git . --redact
 ```
 {% if cookiecutter.init_git %}
+
 Moreover, a pre-commit hook scans every commit (see `.pre-commit-config.yaml`).
+
 Activate it once with `pre-commit install` (requires [pre-commit](https://pre-commit.com),
 e.g., `pip install pre-commit`).
 {% endif %}
