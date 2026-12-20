@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
 This hook is run after cookiecutter finishes creating the project.
-We can't dertermine whether this runs before or after post_gen_project.sh script. This depends on the OS.
+We can't determine whether this runs before or after post_gen_project.sh script. This depends on the OS.
 """
 
 # %% Import

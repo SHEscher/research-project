@@ -1,13 +1,13 @@
-# {{ cookiecutter.project_name }} – **organisation**
+# {{ cookiecutter.project_name }} – **organization**
 
     Last update:    {% now 'local', '%B %d, %Y' %}
     Status:         work in progress
 
 ***
 
-## Important organisational aspects of the project
+## Important organizational aspects of the project
 
-*List relevant information one needs to know about the project organisation.*
+*List relevant information one needs to know about the project organization.*
 
 ### Ethics
 
