@@ -1,11 +1,16 @@
 {
     "project_name": "MyGreatStudy",
-    "project_slug": "{{ cookiecutter.project_name.lower().replace(' ', '_').replace('-', '_') }}",
+    "project_slug": "{{ cookiecutter.project_name | slugify(separator='_') }}",
     "project_short_description": "{{ cookiecutter.project_name}} comprises great reproducible research",
     "version": "0.1.0",
-    "full_name": "Simon M. Hofmann",
-    "email": "simon.m.hofmann@example.com",
-    "python_version": "3.13",
+    "full_name": "NAME LASTNAME",
+    "email": "NAME@EXAMPLE.com",
+    "python_version": [
+        "3.13",
+        "3.14",
+        "3.12",
+        "3.11"
+    ],
     "package_manager": [
         "pixi",
         "uv",
@@ -37,7 +42,13 @@
         "version": "Version of your research project:",
         "full_name": "Provide the full name of the main author:",
         "email": "Provide the author's email:",
-        "python_version": "Which Python version to use:",
+        "python_version": {
+            "__prompt__": "Which Python version to use (minimum version of the project):",
+            "3.13": "3.13 (recommended)",
+            "3.14": "3.14",
+            "3.12": "3.12",
+            "3.11": "3.11"
+        },
         "package_manager": {
             "__prompt__": "Which package manager should set up the project environment:",
             "pixi": "pixi (recommended for multi-language projects, e.g., Python & R)",

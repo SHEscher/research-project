@@ -1,10 +1,10 @@
 {
     "project_name": "MyGreatStudy",
-    "project_slug": "{{ cookiecutter.project_name.lower().replace(' ', '_').replace('-', '_') }}",
+    "project_slug": "{{ cookiecutter.project_name | slugify(separator='_') }}",
     "project_short_description": "{{ cookiecutter.project_name}} comprises great reproducible research",
     "version": "0.1.0",
-    "full_name": "Simon M. Hofmann",
-    "email": "simon.m.hofmann@example.com",
+    "full_name": "NAME LASTNAME",
+    "email": "NAME@EXAMPLE.com",
     "init_git": true,
     "open_source_license": [
         "MIT license",
