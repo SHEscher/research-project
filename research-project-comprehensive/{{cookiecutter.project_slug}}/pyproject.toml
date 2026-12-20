@@ -43,7 +43,6 @@ classifiers = [
 dependencies = [
     "numpy",
     "pandas",
-    "toml>=0.10; python_version < '3.11'",
 ]
 
 # Development & notebook tools (PEP 735 dependency group), installed with `uv sync`, `pixi install`,

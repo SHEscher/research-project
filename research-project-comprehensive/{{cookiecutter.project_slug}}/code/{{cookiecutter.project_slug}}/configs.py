@@ -12,7 +12,7 @@ Note:
 
 Alternatives:
 -----------
-    * load *configs.toml's with the toml module (see below) and process it further with the package python-box
+    * load *configs.toml's with tomllib (see below) and process it further with the package python-box
     * configs could also be set using an .env file together with the python-dotenv package.
 
 Author: Simon M. Hofmann
@@ -25,16 +25,9 @@ Years: 2023
 # %% Imports
 from __future__ import annotations
 
-import os
-import sys
-
-if sys.version_info >= (3, 11):
-    # since python 3.11, there is also tomllib
-    import tomllib as toml
-else:
-    import toml
-
 import logging.config
+import os
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -66,10 +59,8 @@ def _create_parent_dirs(config_as_dict: dict[str, Any]) -> None:
 
 def _read_toml(path: Path) -> dict[str, Any]:
     """Read a TOML file into a dict."""
-    if sys.version_info >= (3, 11):
-        with path.open("rb") as f:
-            return toml.load(f)
-    return toml.load(str(path))
+    with path.open("rb") as f:
+        return tomllib.load(f)
 
 
 def _deep_merge(base: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
