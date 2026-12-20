@@ -77,8 +77,8 @@ target/
 .ipynb_checkpoints
 .virtual_documents
 
-# pyenv
-.python-version
+# pyenv / uv: .python-version pins the project's Python version, so it is kept in the repo
+# .python-version
 
 # celery beat schedule file
 celerybeat-schedule
@@ -93,6 +93,9 @@ celerybeat-schedule
 .venv
 venv/
 ENV/
+
+# pixi environments (pixi.lock is kept in the repo)
+.pixi/
 
 # Spyder project settings
 .spyderproject

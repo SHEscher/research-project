@@ -27,10 +27,17 @@ Or is there a container (e.g., Docker) or virtual environment?*
 
 Python code (in the structure of a python package) is stored in `./code/{{ cookiecutter.project_slug }}/`
 
-To install the research code as a package, run the following code in the project root directory:
+To install the research code as a package, run the following code in the project root directory
+(see also the main [README.md](../README.md)):
 
 ```shell
-pip install -e ".[develop]"
+{%- if cookiecutter.package_manager == "pixi" %}
+pixi install
+{%- elif cookiecutter.package_manager == "uv" %}
+uv sync
+{%- else %}
+pip install -e . --group dev  # requires pip >= 25.1
+{%- endif %}
 ```
 
 #### Jupyter Notebooks
