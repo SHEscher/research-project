@@ -20,8 +20,10 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_DIRECTORY = Path.cwd().resolve()
@@ -95,16 +97,23 @@ BLUE, GREEN, YELLOW, RED, GREY, RESET = "\033[34m", "\033[32m", "\033[33m", "\03
 CYAN = "\033[36m"  # shell commands in the final hints
 # Prefix to run a command in the project environment without activating it
 RUN_PREFIX = {"pixi": "pixi run ", "uv": "uv run "}.get(PACKAGE_MANAGER, "")
+# Steps after the environment setup that failed with an unexpected error (see guarded())
+FAILED_STEPS: list[str] = []
 
 
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 
 def run(cmd: list[str], capture: bool = False) -> subprocess.CompletedProcess:
-    """Run a command in the project directory (without raising an error if it fails)."""
+    """Run a command in the project directory (without raising an error if it fails or cannot be started)."""
     if not capture:
         print(f"{GREY}$ {' '.join(cmd)}{RESET}")
-    return subprocess.run(cmd, cwd=PROJECT_DIRECTORY, check=False, capture_output=capture, text=True)
+    try:
+        return subprocess.run(cmd, cwd=PROJECT_DIRECTORY, check=False, capture_output=capture, text=True)
+    except OSError as error:  # e.g., the executable is missing
+        if not capture:
+            print(f"{RED}{error}{RESET}")
+        return subprocess.CompletedProcess(cmd, returncode=127, stdout="", stderr=str(error))
 
 
 def env_python(env_dir: Path) -> Path:
@@ -114,14 +123,30 @@ def env_python(env_dir: Path) -> Path:
     return env_dir / "bin" / "python"
 
 
+def find_python(version: str) -> str | None:
+    """
+    Return the path of a Python interpreter with the given version (e.g., '3.13'), or None if there is none.
+
+    Keep in sync with find_python() in pre_gen_project.py.
+    """
+    if f"{sys.version_info.major}.{sys.version_info.minor}" == version:
+        return sys.executable
+    candidates = [[python] for python in [shutil.which(f"python{version}")] if python]
+    if os.name == "nt" and (launcher := shutil.which("py")):  # Windows has no pythonX.Y, but the py launcher
+        candidates.append([launcher, f"-{version}"])
+    for cmd in candidates:  # check that the candidate runs (e.g., a pyenv shim of an inactive version does not)
+        result = run([*cmd, "-c", "import sys; print(sys.executable)"], capture=True)
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip()
+    return None
+
+
 def find_executable() -> str | None:
     """Return the executable of the chosen package manager (for pip: the Python interpreter), if installed."""
     if PACKAGE_MANAGER == "conda":
         return os.environ.get("CONDA_EXE") or shutil.which("conda")
     if PACKAGE_MANAGER == "pip":
-        if f"{sys.version_info.major}.{sys.version_info.minor}" == PYTHON_VERSION:
-            return sys.executable
-        return shutil.which(f"python{PYTHON_VERSION}")
+        return find_python(PYTHON_VERSION)
     return shutil.which(PACKAGE_MANAGER)
 
 
@@ -171,11 +196,13 @@ def setup_environment() -> tuple[Path | None, str]:
 
     executable = find_executable()
     if executable is None:  # the user chose to continue without it in pre_gen_project.py
-        print(f"{YELLOW}\n'{PACKAGE_MANAGER}' is not available, so the environment setup is skipped.\n{RESET}")
+        missing = f"Python {PYTHON_VERSION}" if PACKAGE_MANAGER == "pip" else f"'{PACKAGE_MANAGER}'"
+        print(f"{YELLOW}\n{missing} is not available, so the environment setup is skipped.\n{RESET}")
         return None, PROJECT_SLUG
 
     print(f"{BLUE}\nSetting up the project environment with {PACKAGE_MANAGER} ...\n{RESET}")
     python, name, success = None, PROJECT_SLUG, False
+    conda_env_created = False
 
     if PACKAGE_MANAGER == "pixi":
         # Installs Python, the project (editable), and the 'dev' group as defined in [tool.pixi] of pyproject.toml
@@ -192,7 +219,10 @@ def setup_environment() -> tuple[Path | None, str]:
 
     elif PACKAGE_MANAGER == "conda":
         name = new_conda_env_name()
-        if run([executable, "create", "--name", name, f"python={PYTHON_VERSION}", "--yes"]).returncode == 0:
+        conda_env_created = (
+            run([executable, "create", "--name", name, f"python={PYTHON_VERSION}", "--yes"]).returncode == 0
+        )
+        if conda_env_created:
             prefix = next((p for p in conda_env_prefixes() if Path(p).name == name), None)
             if prefix:
                 python = env_python(Path(prefix))
@@ -205,16 +235,25 @@ def setup_environment() -> tuple[Path | None, str]:
     if not success:
         print(
             f"{RED}\nSetting up the environment with {PACKAGE_MANAGER} failed (see output above).\n"
-            f"Check the README.md on how to set up the environment manually.\n{RESET}"
+            f"Check the README.md on how to set up the environment manually.{RESET}"
         )
+        if PACKAGE_MANAGER == "conda" and conda_env_created:
+            print(
+                f"{RED}The conda environment '{name}' exists already, remove it with: "
+                f"conda env remove --name {name}{RESET}"
+            )
+        print()
         return None, name
     return python, name
 
 
-def register_jupyter_kernel(python: Path, name: str) -> None:
-    """Register the project environment as Jupyter kernel."""
+def register_jupyter_kernel(python: Path, name: str) -> bool:
+    """Register the project environment as Jupyter kernel, and return whether this worked."""
     print(f"{BLUE}\nAdding the environment as kernel '{name}' to Jupyter ...\n{RESET}")
-    run([str(python), "-m", "ipykernel", "install", "--user", f"--name={name}"])
+    if run([str(python), "-m", "ipykernel", "install", "--user", f"--name={name}"]).returncode == 0:
+        return True
+    print(f"{RED}\nRegistering the Jupyter kernel failed (see output above).\n{RESET}")
+    return False
 
 
 def notebook_step(name: str, ready: bool) -> tuple[str, ...]:
@@ -309,16 +348,84 @@ def write_manifest(stages: list[dict], note_sha: str | None) -> None:
     MANIFEST.write_text("\n".join(lines), encoding="utf-8")
 
 
-def git_init_and_commit(untracked: list[str]) -> None:
-    """Initialize git (if needed) and make the first commit of the project, leaving the given files untracked."""
+def git(*args: str, quiet: bool = False) -> subprocess.CompletedProcess:
+    """Run a git command on the repository of the project folder (git -C), and print the command and its output."""
+    if not quiet:
+        print(f"{GREY}$ git {shlex.join(args)}{RESET}")
+    result = run(["git", "-C", str(PROJECT_DIRECTORY), *args], capture=True)
+    if not quiet and result.returncode == 0 and (result.stdout + result.stderr).strip():
+        print((result.stdout + result.stderr).rstrip())
+    return result
+
+
+def git_message(result: subprocess.CompletedProcess) -> str:
+    """Return the message of a failed git command."""
+    return (result.stderr + result.stdout).strip() or f"git exited with code {result.returncode}"
+
+
+def git_failure(message: str, remaining: list[str]) -> tuple[str, ...]:
+    """Report a failed git step, and return how to finish the git setup by hand (text, commands)."""
+    print(f"{RED}\n{message}\n")
+    print(f"git failed, so the remaining git steps are skipped (see the next steps below).\n{RESET}")
+    return (
+        "To finish the git setup, fix the git problem reported above, then run:",
+        *remaining,
+        f"{RUN_PREFIX}pre-commit install  # secret scanning before each commit",
+    )
+
+
+def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
+    """
+    Initialize git (if needed) and make the first commit of the project, leaving the given files untracked.
+
+    If a git command fails, print its message and skip the remaining git steps.
+
+    :return: None on success, else how to finish the git setup by hand (text, commands)
+    """
+    commit = f'git commit -m "Initial commit of {PROJECT_SLUG}"'
+    if shutil.which("git") is None:
+        print(f"{YELLOW}\ngit is not installed, so the project has no git repository yet.\n{RESET}")
+        return (
+            "To track the project with git, install git (https://git-scm.com), then run:",
+            "git init --initial-branch=main",
+            "git add .",
+            commit,
+            f"{RUN_PREFIX}pre-commit install  # secret scanning before each commit",
+        )
+
     if not (PROJECT_DIRECTORY / ".git").exists():
         print(f"{BLUE}\nActivating git in {PROJECT_SLUG} ...\n{RESET}")
-        run(["git", "init", "--initial-branch=main"])
+        result = git("init", "--initial-branch=main")
+        if result.returncode != 0:  # git < 2.28 has no --initial-branch
+            result = git("init")
+            if result.returncode == 0:
+                git("symbolic-ref", "HEAD", "refs/heads/main")
+        if result.returncode != 0:
+            return git_failure(git_message(result), ["git init", "git add .", commit])
+
+    # Act only on the repository of the project, never on an enclosing one (if the project lies inside a repository)
+    root = git("rev-parse", "--show-toplevel", quiet=True)
+    if root.returncode != 0 or Path(root.stdout.strip()).resolve() != PROJECT_DIRECTORY:
+        message = (
+            git_message(root)
+            if root.returncode != 0
+            else f"The project folder is not the root of its own git repository (root: {root.stdout.strip()})."
+        )
+        return git_failure(message, ["git init", "git add .", commit])
+
     print(f"{BLUE}\nRunning git add . & do first project commit (without the example files) ...\n{RESET}")
-    run(["git", "add", "."])
+    result = git("add", ".")
+    if result.returncode != 0:
+        return git_failure(git_message(result), ["git add .", commit])
     if untracked:
-        run(["git", "rm", "--cached", "--quiet", "--ignore-unmatch", "--", *untracked], capture=True)
-    run(["git", "commit", "-m", f"Initial commit of {PROJECT_SLUG}"])
+        result = git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", *untracked, quiet=True)
+        if result.returncode != 0:
+            print(f"{YELLOW}\nThe example files could not be left out of the first commit:")
+            print(f"{git_message(result)}{RESET}")
+    result = git("commit", "-m", f"Initial commit of {PROJECT_SLUG}")
+    if result.returncode != 0:
+        return git_failure(git_message(result), [commit])  # the files are staged already
+    return None
 
 
 def install_pre_commit_hook(python: Path | None) -> bool:
@@ -377,6 +484,66 @@ def print_step(text: str, *commands: str) -> None:
     print()
 
 
+def print_next_steps(
+    env_name: str,
+    env_ready: bool,
+    notebook_ready: bool,
+    git_step: tuple[str, ...] | None,
+    pre_commit_installed: bool,
+) -> None:
+    """Print the next steps for the user (all commands are meant to be run in the project folder)."""
+    print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
+    print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY)}")
+    print_step(*activation_step(env_name, ready=env_ready))
+    if git_step is not None:
+        print_step(*git_step)
+    if not pre_commit_installed:
+        print_step(
+            "To prevent secrets from leaking into the repository, activate the git pre-commit hook\n"
+            "(pre-commit comes with the 'dev' dependency group of the environment):",
+            f"{RUN_PREFIX}pre-commit install",
+        )
+    print_step(*notebook_step(env_name, ready=notebook_ready))
+    print_step(
+        "The template comes with example files (data, literature, code, etc.).\n"
+        "After orientation, review and delete them by running:",
+        "scilaunch clean",
+    )
+
+
+def guarded(step: str, func: Callable, *args: Any, fallback: Any = None) -> Any:
+    """
+    Run a step after the environment setup, and report an unexpected error instead of raising it.
+
+    A failing hook makes cookiecutter delete the project folder, but the environment and the Jupyter kernel
+    (outside the project folder) would stay behind.
+
+    :return: the result of the step, or the fallback if the step raised an error
+    """
+    try:
+        return func(*args)
+    except Exception as error:  # noqa: BLE001
+        FAILED_STEPS.append(step)
+        print(f"{RED}\n{step} failed unexpectedly: {error!r}\n{RESET}")
+        return fallback
+
+
+def print_failed_steps(env_name: str, env_ready: bool, kernel_registered: bool) -> None:
+    """Print which steps failed unexpectedly, and how to start over (incl. removing environment & kernel)."""
+    removal = []
+    if PACKAGE_MANAGER == "conda" and env_ready:
+        removal.append(f"conda env remove --name {env_name}")
+    if kernel_registered:
+        removal.append(f"jupyter kernelspec uninstall {env_name}")
+    text = (
+        f"{RED}These steps failed unexpectedly: {', '.join(FAILED_STEPS)} (see the errors above).\n"
+        "Finish them by hand (see README.md), or start over: delete the project folder"
+    )
+    if removal:
+        text += ", and remove what was created outside of it:"
+    print_step(text + RESET, *removal)
+
+
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 if __name__ == "__main__":
@@ -411,33 +578,47 @@ if __name__ == "__main__":
 
     # Set up the environment first, so that lock files are part of the first commit
     env_python_path, env_name = setup_environment()
-    if env_python_path is not None and NOTEBOOK == "jupyter":
-        register_jupyter_kernel(env_python_path, env_name)
+    env_ready = env_python_path is not None
 
-    pre_commit_installed = True
+    # From here on, errors must not abort the hook: cookiecutter would delete the project folder, but leave the
+    # environment and the Jupyter kernel behind. guarded() reports them instead.
+    kernel_registered = False
+    if env_ready and NOTEBOOK == "jupyter":
+        kernel_registered = guarded(
+            "Registering the Jupyter kernel", register_jupyter_kernel, env_python_path, env_name, fallback=False
+        )
+
+    pre_commit_installed, git_step = True, None
     if INIT_GIT:
-        git_init_and_commit(untracked=[file for stage in example_stages for file in stage["files"]])
-        pre_commit_installed = install_pre_commit_hook(env_python_path)
+        untracked = [file for stage in example_stages for file in stage["files"]]
+        git_step = guarded(
+            "The git setup",
+            git_init_and_commit,
+            untracked,
+            fallback=("Set up git by hand: git init, git add ., git commit, and pre-commit install.",),
+        )
+        if git_step is None:
+            pre_commit_installed = guarded(
+                "Installing the pre-commit hook", install_pre_commit_hook, env_python_path, fallback=False
+            )
     else:
         # Without git, there is no use for the pre-commit hook (secret scanning)
-        (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
+        guarded(
+            "Removing .pre-commit-config.yaml",
+            lambda: (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True),
+        )
 
     # Next steps (all commands are meant to be run in the project folder)
-    env_ready = env_python_path is not None
-    print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
-    print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY)}")
-    print_step(*activation_step(env_name, ready=env_ready))
-    if not pre_commit_installed:
-        print_step(
-            "To prevent secrets from leaking into the repository, activate the git pre-commit hook\n"
-            "(pre-commit comes with the 'dev' dependency group of the environment):",
-            f"{RUN_PREFIX}pre-commit install",
-        )
-    print_step(*notebook_step(env_name, ready=env_ready))
-    print_step(
-        "The template comes with example files (data, literature, code, etc.).\n"
-        "After orientation, review and delete them by running:",
-        "scilaunch clean",
+    guarded(
+        "Printing the next steps",
+        print_next_steps,
+        env_name,
+        env_ready,
+        env_ready and (NOTEBOOK != "jupyter" or kernel_registered),
+        git_step,
+        pre_commit_installed,
     )
+    if FAILED_STEPS:
+        print_failed_steps(env_name, env_ready=env_ready, kernel_registered=kernel_registered)
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END

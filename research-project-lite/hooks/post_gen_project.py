@@ -1,18 +1,22 @@
 #!/usr/bin/env python
 """
 This hook is run after cookiecutter finishes creating the project.
-We can't determine whether this runs before or after post_gen_project.sh script. This depends on the OS.
+
+It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
+makes the first git commit, and installs the git pre-commit hook (secret scanning).
 """
 
 # %% Import
+from __future__ import annotations
+
 import os
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
+from pathlib import Path
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
-PROJECT_DIRECTORY = Path.cwd().resolve()  # os.path.realpath(os.path.curdir)
+PROJECT_DIRECTORY = Path.cwd().resolve()
 PROJECT_GITIGNORE = PROJECT_DIRECTORY / ".gitignore"
 LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders (their contents are ignored, but their READMEs are tracked)
 data/*
@@ -25,6 +29,12 @@ results/*
 !results/README.md
 
 """
+
+PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
+INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
+
+BLUE, GREEN, YELLOW, RED, GREY, RESET = "\033[34m", "\033[32m", "\033[33m", "\033[31m", "\033[90m", "\033[0m"
+CYAN = "\033[36m"  # shell commands in the final hints
 
 
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -42,6 +52,86 @@ def remove_junk() -> None:
             (directory / ".DS_Store").unlink()
 
 
+def git(*args: str, quiet: bool = False) -> subprocess.CompletedProcess:
+    """Run a git command on the repository of the project folder (git -C), and print the command and its output."""
+    if not quiet:
+        print(f"{GREY}$ git {shlex.join(args)}{RESET}")
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(PROJECT_DIRECTORY), *args], capture_output=True, text=True, check=False
+        )
+    except OSError as error:  # e.g., git is missing
+        return subprocess.CompletedProcess(args, returncode=127, stdout="", stderr=str(error))
+    if not quiet and result.returncode == 0 and (result.stdout + result.stderr).strip():
+        print((result.stdout + result.stderr).rstrip())
+    return result
+
+
+def git_message(result: subprocess.CompletedProcess) -> str:
+    """Return the message of a failed git command."""
+    return (result.stderr + result.stdout).strip() or f"git exited with code {result.returncode}"
+
+
+def git_failure(message: str, remaining: list[str]) -> tuple[str, ...]:
+    """Report a failed git step, and return how to finish the git setup by hand (text, commands)."""
+    print(f"{RED}\n{message}\n")
+    print(f"git failed, so the remaining git steps are skipped (see the next steps below).\n{RESET}")
+    return (
+        "To finish the git setup, fix the git problem reported above, then run:",
+        *remaining,
+        "pre-commit install  # secret scanning before each commit (needs pre-commit: pip install pre-commit)",
+    )
+
+
+def git_init_and_commit() -> tuple[str, ...] | None:
+    """
+    Initialize git (if needed) and make the first commit of the project.
+
+    If a git command fails, print its message and skip the remaining git steps.
+
+    :return: None on success, else how to finish the git setup by hand (text, commands)
+    """
+    commit = f'git commit -m "Initial commit of {PROJECT_SLUG}"'
+    if shutil.which("git") is None:
+        print(f"{YELLOW}\ngit is not installed, so the project has no git repository yet.\n{RESET}")
+        return (
+            "To track the project with git, install git (https://git-scm.com), then run:",
+            "git init --initial-branch=main",
+            "git add .",
+            commit,
+            "pre-commit install  # secret scanning before each commit (needs pre-commit: pip install pre-commit)",
+        )
+
+    if not (PROJECT_DIRECTORY / ".git").exists():
+        print(f"{BLUE}\nActivating git in {PROJECT_SLUG} ...\n{RESET}")
+        result = git("init", "--initial-branch=main")
+        if result.returncode != 0:  # git < 2.28 has no --initial-branch
+            result = git("init")
+            if result.returncode == 0:
+                git("symbolic-ref", "HEAD", "refs/heads/main")
+        if result.returncode != 0:
+            return git_failure(git_message(result), ["git init", "git add .", commit])
+
+    # Act only on the repository of the project, never on an enclosing one (if the project lies inside a repository)
+    root = git("rev-parse", "--show-toplevel", quiet=True)
+    if root.returncode != 0 or Path(root.stdout.strip()).resolve() != PROJECT_DIRECTORY:
+        message = (
+            git_message(root)
+            if root.returncode != 0
+            else f"The project folder is not the root of its own git repository (root: {root.stdout.strip()})."
+        )
+        return git_failure(message, ["git init", "git add .", commit])
+
+    print(f"{BLUE}\nRunning git add . & do first project commit ...\n{RESET}")
+    result = git("add", ".")
+    if result.returncode != 0:
+        return git_failure(git_message(result), ["git add .", commit])
+    result = git("commit", "-m", f"Initial commit of {PROJECT_SLUG}")
+    if result.returncode != 0:
+        return git_failure(git_message(result), [commit])  # the files are staged already
+    return None
+
+
 def install_pre_commit_hook() -> bool:
     """
     Install the git pre-commit hook (secret scanning with betterleaks), if pre-commit or prek is available.
@@ -51,8 +141,12 @@ def install_pre_commit_hook() -> bool:
     tool = shutil.which("pre-commit") or shutil.which("prek")
     if tool is None:
         return False  # the final hints explain how to install it
-    print("\033[34m\nInstalling git pre-commit hook for secret scanning ...\n\033[0m")
-    return subprocess.run([tool, "install"], check=False).returncode == 0
+    print(f"{BLUE}\nInstalling git pre-commit hook for secret scanning ...\n{RESET}")
+    try:
+        return subprocess.run([tool, "install"], cwd=PROJECT_DIRECTORY, check=False).returncode == 0
+    except OSError as error:
+        print(f"{RED}{error}{RESET}")
+        return False
 
 
 def caller_relative_path(path: Path) -> str:
@@ -73,14 +167,13 @@ def print_step(text: str, *commands: str) -> None:
         print()
         for command in commands:
             command, _, comment = command.partition("  # ")
-            print(f"    \033[36m{command}\033[0m" + (f"  \033[90m# {comment}\033[0m" if comment else ""))
+            print(f"    {CYAN}{command}{RESET}" + (f"  {GREY}# {comment}{RESET}" if comment else ""))
     print()
 
 
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 if __name__ == "__main__":
-
     # Remove .DS_Store files and __pycache__ folders that cookiecutter copied from the template
     remove_junk()
 
@@ -95,32 +188,28 @@ if __name__ == "__main__":
 
     # Add lines to .gitignore
     print("\nAdding project specific lines to .gitignore ...")
-    with open(PROJECT_GITIGNORE, 'r+') as f:
+    with open(PROJECT_GITIGNORE, "r+") as f:
         file_content = f.read()
         f.seek(0, 0)
         f.write(LINES_TO_ADD_TO_GITIGNORE + file_content)
 
-    pre_commit_installed = True
-    {% if cookiecutter.init_git -%}
-    # Run git add . & make first commit
-    if not (PROJECT_DIRECTORY / ".git/").exists():
-        print("\033[34m\nActivating git in {{ cookiecutter.project_slug }} ...\n\033[0m")
-        subprocess.run(["git", "init", "--initial-branch=main"], check=False)
-    print("\033[34m\nRunning git add . & do first project commit ...\n\033[0m")
-    subprocess.run(["git", "add", "."], check=False)
-    subprocess.run(["git", "commit", "-m", "Initial commit of {{ cookiecutter.project_slug }}"], check=False)
-    pre_commit_installed = install_pre_commit_hook()
-    {% else %}
-    # Remove .gitignore file
-    PROJECT_GITIGNORE.unlink()
+    pre_commit_installed, git_step = True, None
+    if INIT_GIT:
+        git_step = git_init_and_commit()
+        if git_step is None:
+            pre_commit_installed = install_pre_commit_hook()
+    else:
+        # Remove .gitignore file
+        PROJECT_GITIGNORE.unlink()
 
-    # Without git, there is no use for the pre-commit hook (secret scanning)
-    (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
-    {% endif %}
+        # Without git, there is no use for the pre-commit hook (secret scanning)
+        (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
 
     # Next steps (all commands are meant to be run in the project folder)
-    print("\033[32m\n\nI am done creating the new research project in: %s\n\033[0m" % PROJECT_DIRECTORY)
+    print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
     print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY)}")
+    if git_step is not None:
+        print_step(*git_step)
     if not pre_commit_installed:
         print_step(
             "To prevent secrets from leaking into the repository, install pre-commit and activate its git hook:",
