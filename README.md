@@ -27,6 +27,7 @@ cookiecutter gh:SHEscher/research-project
 ```
 
 However, ideally use this template with `scilaunch` to create your project, since there is some additional magic happening in the background.
+If the installed `scilaunch` is too old for the template, the template stops before the first question and shows how to update `scilaunch`.
 
 ### Template variables
 
