@@ -7,6 +7,7 @@ We can't determine whether this runs before or after post_gen_project.sh script.
 # %% Import
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 
@@ -26,17 +27,39 @@ results/
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 
-def install_pre_commit_hook() -> None:
-    """Install the git pre-commit hook (secret scanning with betterleaks), if pre-commit or prek is available."""
+def install_pre_commit_hook() -> bool:
+    """
+    Install the git pre-commit hook (secret scanning with betterleaks), if pre-commit or prek is available.
+
+    :return: whether the hook was installed
+    """
     tool = shutil.which("pre-commit") or shutil.which("prek")
     if tool is None:
-        print(
-            "\033[33m\nTo prevent secrets from leaking into the repository, install pre-commit (e.g., `pip install pre-commit`) "
-            "and run `pre-commit install` in the project root.\n\033[0m"
-        )
-        return
+        return False  # the final hints explain how to install it
     print("\033[34m\nInstalling git pre-commit hook for secret scanning ...\n\033[0m")
-    subprocess.run([tool, "install"], check=False)
+    return subprocess.run([tool, "install"], check=False).returncode == 0
+
+
+def caller_relative_path(path: Path) -> str:
+    """Return the path relative to the directory scilaunch (or cookiecutter) was called from, if it lies within."""
+    caller_dir = os.environ.get("PWD")  # working directory of the calling shell (this hook runs in the project folder)
+    if caller_dir:
+        try:
+            path = path.relative_to(Path(caller_dir).resolve())
+        except ValueError:
+            pass  # outside the calling directory: keep the absolute path
+    return shlex.quote(str(path))
+
+
+def print_step(text: str, *commands: str) -> None:
+    """Print a next step for the user: what to do, and the shell commands for it (indented and colored)."""
+    print(text)
+    if commands:
+        print()
+        for command in commands:
+            command, _, comment = command.partition("  # ")
+            print(f"    \033[36m{command}\033[0m" + (f"  \033[90m# {comment}\033[0m" if comment else ""))
+    print()
 
 
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -59,6 +82,7 @@ if __name__ == "__main__":
         f.seek(0, 0)
         f.write(LINES_TO_ADD_TO_GITIGNORE + file_content)
 
+    pre_commit_installed = True
     {% if cookiecutter.init_git -%}
     # Run git add . & make first commit
     if not (PROJECT_DIRECTORY / ".git/").exists():
@@ -67,7 +91,7 @@ if __name__ == "__main__":
     print("\033[34m\nRunning git add . & do first project commit ...\n\033[0m")
     subprocess.run(["git", "add", "."], check=False)
     subprocess.run(["git", "commit", "-m", "Initial commit of {{ cookiecutter.project_slug }}"], check=False)
-    install_pre_commit_hook()
+    pre_commit_installed = install_pre_commit_hook()
     {% else %}
     # Remove .gitignore file
     PROJECT_GITIGNORE.unlink()
@@ -76,6 +100,14 @@ if __name__ == "__main__":
     (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
     {% endif %}
 
+    # Next steps (all commands are meant to be run in the project folder)
     print("\033[32m\n\nI am done creating the new research project in: %s\n\033[0m" % PROJECT_DIRECTORY)
+    print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY)}")
+    if not pre_commit_installed:
+        print_step(
+            "To prevent secrets from leaking into the repository, install pre-commit and activate its git hook:",
+            "pip install pre-commit",
+            "pre-commit install",
+        )
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END

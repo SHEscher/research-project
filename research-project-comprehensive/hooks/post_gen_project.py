@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -80,6 +81,9 @@ EXAMPLE_STAGES = [
 ]
 
 BLUE, GREEN, YELLOW, RED, GREY, RESET = "\033[34m", "\033[32m", "\033[33m", "\033[31m", "\033[90m", "\033[0m"
+CYAN = "\033[36m"  # shell commands in the final hints
+# Prefix to run a command in the project environment without activating it
+RUN_PREFIX = {"pixi": "pixi run ", "uv": "uv run "}.get(PACKAGE_MANAGER, "")
 
 
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -202,14 +206,13 @@ def register_jupyter_kernel(python: Path, name: str) -> None:
     run([str(python), "-m", "ipykernel", "install", "--user", f"--name={name}"])
 
 
-def notebook_hint(name: str, ready: bool) -> str:
-    """Return how to open the example notebook with the chosen notebook tool."""
+def notebook_step(name: str, ready: bool) -> tuple[str, ...]:
+    """Return how to open the example notebook with the chosen notebook tool (text, commands)."""
     if NOTEBOOK == "jupyter":
         if ready:
-            return f"In Jupyter, select the kernel '{name}' to run notebooks in the project environment."
-        return "To use the project environment in Jupyter, register it as kernel (see code/README.md)."
-    prefix = {"pixi": "pixi run ", "uv": "uv run "}.get(PACKAGE_MANAGER, "")
-    return f"To open the example notebook with marimo, run:\n\n{prefix}marimo edit {NOTEBOOK_FILES['marimo']}"
+            return (f"In Jupyter, select the kernel '{name}' to run notebooks in the project environment.",)
+        return ("To use the project environment in Jupyter, register it as kernel (see code/README.md).",)
+    return ("To open the example notebook with marimo, run:", f"{RUN_PREFIX}marimo edit {NOTEBOOK_FILES['marimo']}")
 
 
 def toml_str(value: str) -> str:
@@ -279,38 +282,60 @@ def git_init_and_commit(untracked: list[str]) -> None:
     run(["git", "commit", "-m", f"Initial commit of {PROJECT_SLUG}"])
 
 
-def install_pre_commit_hook(python: Path | None) -> None:
+def install_pre_commit_hook(python: Path | None) -> bool:
     """
     Install the git pre-commit hook (secret scanning with betterleaks).
 
     Use pre-commit from the project environment, or else pre-commit or prek on the PATH.
+
+    :return: whether the hook was installed
     """
     if python is not None and run([str(python), "-m", "pre_commit", "--version"], capture=True).returncode == 0:
         cmd = [str(python), "-m", "pre_commit", "install"]
     elif tool := shutil.which("pre-commit") or shutil.which("prek"):
         cmd = [tool, "install"]
     else:
-        print(
-            f"{YELLOW}\nTo prevent secrets from leaking into the repository, install pre-commit (e.g., `pip install pre-commit`) "
-            f"and run `pre-commit install` in the project root.\n{RESET}"
-        )
-        return
+        return False  # the final hints explain how to install it
     print(f"{BLUE}\nInstalling git pre-commit hook for secret scanning ...\n{RESET}")
-    run(cmd)
+    return run(cmd).returncode == 0
 
 
-def activation_hint(name: str, ready: bool) -> str:
-    """Return how to use the project environment, or how to set it up if this has not been done (ready=False)."""
+def activation_step(name: str, ready: bool) -> tuple[str, ...]:
+    """Return how to use the project environment, or how to set it up if this has not been done (text, commands)."""
     if not ready:
-        setup = {"pixi": " (pixi install)", "uv": " (uv sync)"}.get(PACKAGE_MANAGER, "")
-        return f"Set up a Python environment for the project as described in README.md{setup}"
+        if PACKAGE_MANAGER in {"pixi", "uv"}:
+            setup = "pixi install" if PACKAGE_MANAGER == "pixi" else "uv sync"
+            return (f"To set up the {PACKAGE_MANAGER} environment (see README.md), run:", setup)
+        return ("Set up a Python environment for the project as described in README.md.",)
     venv_activate = r".venv\Scripts\activate" if os.name == "nt" else "source .venv/bin/activate"
     return {
-        "pixi": "To use the pixi environment, run:\n\npixi shell  # or: pixi run <command>",
-        "uv": f"To use the uv environment, run:\n\n{venv_activate}  # or: uv run <command>",
-        "conda": f"To activate the conda environment, run:\n\nconda activate {name}",
-        "pip": f"To activate the virtual environment, run:\n\n{venv_activate}",
-    }.get(PACKAGE_MANAGER, "Set up a Python environment for the project as described in README.md")
+        "pixi": ("To use the pixi environment, run:", "pixi shell  # or: pixi run <command>"),
+        "uv": ("To use the uv environment, run:", f"{venv_activate}  # or: uv run <command>"),
+        "conda": ("To activate the conda environment, run:", f"conda activate {name}"),
+        "pip": ("To activate the virtual environment, run:", venv_activate),
+    }[PACKAGE_MANAGER]
+
+
+def caller_relative_path(path: Path) -> str:
+    """Return the path relative to the directory scilaunch (or cookiecutter) was called from, if it lies within."""
+    caller_dir = os.environ.get("PWD")  # working directory of the calling shell (this hook runs in the project folder)
+    if caller_dir:
+        try:
+            path = path.relative_to(Path(caller_dir).resolve())
+        except ValueError:
+            pass  # outside the calling directory: keep the absolute path
+    return shlex.quote(str(path))
+
+
+def print_step(text: str, *commands: str) -> None:
+    """Print a next step for the user: what to do, and the shell commands for it (indented and colored)."""
+    print(text)
+    if commands:
+        print()
+        for command in commands:
+            command, _, comment = command.partition("  # ")
+            print(f"    {CYAN}{command}{RESET}" + (f"  {GREY}# {comment}{RESET}" if comment else ""))
+    print()
 
 
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -347,19 +372,30 @@ if __name__ == "__main__":
     if env_python_path is not None and NOTEBOOK == "jupyter":
         register_jupyter_kernel(env_python_path, env_name)
 
+    pre_commit_installed = True
     if INIT_GIT:
         git_init_and_commit(untracked=[file for stage in example_stages for file in stage["files"]])
-        install_pre_commit_hook(env_python_path)
+        pre_commit_installed = install_pre_commit_hook(env_python_path)
     else:
         # Without git, there is no use for the pre-commit hook (secret scanning)
         (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
 
+    # Next steps (all commands are meant to be run in the project folder)
+    env_ready = env_python_path is not None
     print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
-    print(
-        f"{YELLOW}The template comes with example files (data, literature, code, etc.).\n"
-        f"After orientation, review and delete them by running: scilaunch clean\n{RESET}"
+    print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY)}")
+    print_step(*activation_step(env_name, ready=env_ready))
+    if not pre_commit_installed:
+        print_step(
+            "To prevent secrets from leaking into the repository, activate the git pre-commit hook\n"
+            "(pre-commit comes with the 'dev' dependency group of the environment):",
+            f"{RUN_PREFIX}pre-commit install",
+        )
+    print_step(*notebook_step(env_name, ready=env_ready))
+    print_step(
+        "The template comes with example files (data, literature, code, etc.).\n"
+        "After orientation, review and delete them by running:",
+        "scilaunch clean",
     )
-    print(f"\n{activation_hint(env_name, ready=env_python_path is not None)}\n")
-    print(f"{notebook_hint(env_name, ready=env_python_path is not None)}\n")
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END
