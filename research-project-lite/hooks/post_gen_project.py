@@ -7,6 +7,7 @@ We can't determine whether this runs before or after post_gen_project.sh script.
 # %% Import
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -15,7 +16,7 @@ PROJECT_GITIGNORE = PROJECT_DIRECTORY / ".gitignore"
 LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders
 data/
 literature/
-organisation/
+organization/
 publications/
 results/
 
@@ -23,7 +24,19 @@ results/
 
 
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
-pass
+
+
+def install_pre_commit_hook() -> None:
+    """Install the git pre-commit hook (secret scanning with betterleaks), if pre-commit or prek is available."""
+    tool = shutil.which("pre-commit") or shutil.which("prek")
+    if tool is None:
+        print(
+            "\033[33m\nTo prevent secrets from leaking into the repository, install pre-commit (e.g., `pip install pre-commit`) "
+            "and run `pre-commit install` in the project root.\n\033[0m"
+        )
+        return
+    print("\033[34m\nInstalling git pre-commit hook for secret scanning ...\n\033[0m")
+    subprocess.run([tool, "install"], check=False)
 
 
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -54,9 +67,13 @@ if __name__ == "__main__":
     print("\033[34m\nRunning git add . & do first project commit ...\n\033[0m")
     subprocess.run(["git", "add", "."], check=False)
     subprocess.run(["git", "commit", "-m", "Initial commit of {{ cookiecutter.project_slug }}"], check=False)
+    install_pre_commit_hook()
     {% else %}
-    # Remove .gitingore file
+    # Remove .gitignore file
     PROJECT_GITIGNORE.unlink()
+
+    # Without git, there is no use for the pre-commit hook (secret scanning)
+    (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
     {% endif %}
 
     print("\033[32m\n\nI am done creating the new research project in: %s\n\033[0m" % PROJECT_DIRECTORY)
