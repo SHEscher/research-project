@@ -30,7 +30,7 @@ However, ideally use this template with `scilaunch` to create your project, sinc
 
 And this is an excerpt of what you get:
 
-```
+```text
 🚀 yourgreatstudy/
 ├── 📄 README.md
 ├── 📂 code
@@ -50,7 +50,7 @@ And this is an excerpt of what you get:
 ├── 📂 literature
 │   ├── 📁 pdfs
 │   └── 📙 yourgreatstudy.bib
-├── 📂 organisation
+├── 📂 organization
 │   ├── 📁 ethics
 │   ├── 📁 participation_forms
 │   ├── 📁 preregistration
@@ -67,7 +67,7 @@ And this is an excerpt of what you get:
 
 - [ ] Option to add multiple authors
 - [ ] Option to add project keywords
-- [ ] Option to use other package manager than conda (specifically uv, and pixi)
+- [x] Option to use other package manager than conda (specifically uv, and pixi)
 - [ ] Optional: Add examples for other data types than MRI, including simulation studies
 - [ ] ...
 
