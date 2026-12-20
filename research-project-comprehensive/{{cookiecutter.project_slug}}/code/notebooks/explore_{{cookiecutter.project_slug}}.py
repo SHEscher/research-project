@@ -6,14 +6,14 @@ app = marimo.App(width="medium")
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md(r"""
+    mo.md("""
     # Exploration of `{{ cookiecutter.project_slug }}`
 
     Running analyses and simulations of `{{ cookiecutter.project_slug }}`
 
     ___
 
-        Author:  {{ cookiecutter.full_name }}
+        Author:  {{ cookiecutter.full_name | replace("\\", "\\\\") | replace('"', '\\"') }}
         Years:   {% now 'local', '%Y' %}
 
     ___

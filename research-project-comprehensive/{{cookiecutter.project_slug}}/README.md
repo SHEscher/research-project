@@ -4,7 +4,9 @@
     Status:     work in progress
 
     Author(s):  {{ cookiecutter.full_name }}
+{%- if cookiecutter.email %}
     Contact:    {{ cookiecutter.email }}
+{%- endif %}
 
 ***
 
@@ -86,7 +88,7 @@ pip install -e . --group dev
 In case there is no virtual environment yet, create one with Python {{ cookiecutter.python_version }} in the project root:
 
 ```shell
-python{{ cookiecutter.python_version }} -m venv .venv
+python{{ cookiecutter.python_version }} -m venv .venv  # Windows: py -{{ cookiecutter.python_version }} -m venv .venv
 ```
 
 And activate it:

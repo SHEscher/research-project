@@ -1,7 +1,7 @@
 """
 Main module for {{ cookiecutter.project_slug }}.
 
-Author: {{ cookiecutter.full_name }}
+Author: {{ cookiecutter.full_name | replace("\\", "\\\\") | replace('"', '\\"') }}
 Years: {% now 'local', '%Y' %}
 """
 

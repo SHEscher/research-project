@@ -8,7 +8,7 @@ You can add me as a file template for python in your IDE:
 
 This template assumes a max line-length of 119
 
-Author: {{ cookiecutter.full_name }}
+Author: {{ cookiecutter.full_name | replace("\\", "\\\\") | replace('"', '\\"') }}
 Years: {% now 'local', '%Y' %}
 """
 

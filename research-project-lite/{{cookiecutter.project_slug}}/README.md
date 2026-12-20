@@ -4,7 +4,9 @@
     Status:     work in progress
 
     Author(s):  {{ cookiecutter.full_name }}
+{%- if cookiecutter.email %}
     Contact:    {{ cookiecutter.email }}
+{%- endif %}
 
 ***
 

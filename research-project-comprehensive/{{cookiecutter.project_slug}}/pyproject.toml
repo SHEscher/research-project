@@ -22,10 +22,10 @@ license = "{{ spdx }}"
 license-files = ["LICENSE"]
 {%- endif %}
 authors = [
-    { name = "{{ full_name }}", email = "{{ email }}" },
+    { name = "{{ full_name }}"{% if email %}, email = "{{ email }}"{% endif %} },
 ]
 maintainers = [
-    { name = "{{ full_name }}", email = "{{ email }}" },
+    { name = "{{ full_name }}"{% if email %}, email = "{{ email }}"{% endif %} },
 ]
 keywords = ["very", "great", "study"] # TODO: change to actual keywords
 # Check for classifiers: https://pypi.org/classifiers/

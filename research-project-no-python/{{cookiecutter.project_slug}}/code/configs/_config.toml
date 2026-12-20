@@ -5,7 +5,11 @@
 # so that collaborators know which private entries the code expects.
 
 [contact]
+{%- if cookiecutter.email %}
 email = "{{ cookiecutter.email | replace("\\", "\\\\") | replace('"', '\\"') }}"
+{%- else %}
+# email = "YOUR_EMAIL"
+{%- endif %}
 
 [service_x]
 api_key = "MY_API_KEY"

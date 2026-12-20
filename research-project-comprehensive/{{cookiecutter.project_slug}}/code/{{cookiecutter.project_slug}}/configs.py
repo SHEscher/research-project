@@ -1,5 +1,5 @@
 """
-Configurations for the {{ cookiecutter.project_name }} project.
+Configurations for the {{ cookiecutter.project_name | replace("\\", "\\\\") | replace('"', '\\"') }} project.
 
 Note:
 ----
