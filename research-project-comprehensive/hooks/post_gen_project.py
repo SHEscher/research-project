@@ -3,7 +3,8 @@
 This hook is run after cookiecutter finishes creating the project.
 
 It cleans up the project folder, tags the template's example files in the project file .scilaunch,
-sets up the project environment with the chosen package manager, makes the first git commit
+sets up the project environment with the chosen package manager (and a Jupyter kernel, if Jupyter is the chosen
+notebook tool), makes the first git commit
 (incl. lock files, without the example files), and installs the git pre-commit hook (secret scanning).
 """
 
@@ -37,6 +38,12 @@ results/
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
 PACKAGE_MANAGER = "{{ cookiecutter.package_manager }}"
 PYTHON_VERSION = "{{ cookiecutter.python_version }}"
+NOTEBOOK = "{{ cookiecutter.notebook }}"
+# Example notebook per notebook tool (the marimo notebook must not be named like the package, it would shadow it)
+NOTEBOOK_FILES = {
+    "marimo": f"code/notebooks/explore_{PROJECT_SLUG}.py",
+    "jupyter": f"code/notebooks/{PROJECT_SLUG}.ipynb",
+}
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
 
 # Example files of the template: listed (with hashes) in the project file .scilaunch, left out of the first commit,
@@ -195,6 +202,16 @@ def register_jupyter_kernel(python: Path, name: str) -> None:
     run([str(python), "-m", "ipykernel", "install", "--user", f"--name={name}"])
 
 
+def notebook_hint(name: str, ready: bool) -> str:
+    """Return how to open the example notebook with the chosen notebook tool."""
+    if NOTEBOOK == "jupyter":
+        if ready:
+            return f"In Jupyter, select the kernel '{name}' to run notebooks in the project environment."
+        return "To use the project environment in Jupyter, register it as kernel (see code/README.md)."
+    prefix = {"pixi": "pixi run ", "uv": "uv run "}.get(PACKAGE_MANAGER, "")
+    return f"To open the example notebook with marimo, run:\n\n{prefix}marimo edit {NOTEBOOK_FILES['marimo']}"
+
+
 def toml_str(value: str) -> str:
     """Return a string as TOML basic string (JSON string escapes are valid in TOML)."""
     return json.dumps(value)
@@ -304,6 +321,11 @@ if __name__ == "__main__":
     if "I will add one later" in "{{ cookiecutter.open_source_license }}":
         (PROJECT_DIRECTORY / "LICENSE").unlink()
 
+    # Keep only the example notebook of the chosen notebook tool
+    for tool, notebook_file in NOTEBOOK_FILES.items():
+        if tool != NOTEBOOK:
+            (PROJECT_DIRECTORY / notebook_file).unlink(missing_ok=True)
+
     # Remove all empty *_FILES
     print("\nRemoving empty placeholder files *_FILES from folders ...")
     for file_to_delete in Path(PROJECT_DIRECTORY).glob("**/*_FILES"):
@@ -322,7 +344,7 @@ if __name__ == "__main__":
 
     # Set up the environment first, so that lock files are part of the first commit
     env_python_path, env_name = setup_environment()
-    if env_python_path is not None:
+    if env_python_path is not None and NOTEBOOK == "jupyter":
         register_jupyter_kernel(env_python_path, env_name)
 
     if INIT_GIT:
@@ -338,5 +360,6 @@ if __name__ == "__main__":
         f"After orientation, review and delete them by running: scilaunch clean\n{RESET}"
     )
     print(f"\n{activation_hint(env_name, ready=env_python_path is not None)}\n")
+    print(f"{notebook_hint(env_name, ready=env_python_path is not None)}\n")
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END

@@ -26,13 +26,12 @@ classifiers = [
 # Similar to a requirements.txt file, fill in the dependencies your project requires
 # Install the project code as a Python module with `pip install -e .`
 dependencies = [
-    "ipykernel",
     "numpy",
     "pandas",
     "toml>=0.10; python_version < '3.11'",
 ]
 
-# Development tools (PEP 735 dependency group), installed with `uv sync`, `pixi install`,
+# Development & notebook tools (PEP 735 dependency group), installed with `uv sync`, `pixi install`,
 # or `pip install -e . --group dev` (pip >= 25.1)
 [dependency-groups]
 dev = [
@@ -40,6 +39,11 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ty>=1.3.0",
+{%- if cookiecutter.notebook == "marimo" %}
+    "marimo>=0.26.1",
+{%- else %}
+    "ipykernel>=7.4.0",
+{%- endif %}
 {%- if cookiecutter.init_git %}
     "pre-commit>=4.7.0",
     "betterleaks-cli>=2.0.3",
@@ -232,6 +236,11 @@ ignore = [
 "__init__.py" = ["F401", "D104"]
 "configs.py" = ["UP036", "UP038"]
 "*.ipynb" = ["D100"]                            # ignore docsstring in notebooks
+{%- if cookiecutter.notebook == "marimo" %}
+# marimo notebooks: cells are functions with local imports, upper-case refs as arguments, a final `return`,
+# and a bare expression at the end displays its value
+"code/notebooks/*.py" = ["D100", "PLC0415", "N803", "PLR1711", "B018"]
+{%- endif %}
 "code/tests/*.py" = ["S101", "PLC2701", "N802"] # ignore assert statements in tests, private name imports, & lowercase (tearDown, setUp)
 
 [tool.ruff.format]

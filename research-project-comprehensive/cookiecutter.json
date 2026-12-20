@@ -13,6 +13,10 @@
         "pip",
         "none"
     ],
+    "notebook": [
+        "marimo",
+        "jupyter"
+    ],
     "init_git": true,
     "open_source_license": [
         "MIT license",
@@ -41,6 +45,11 @@
             "conda": "conda",
             "pip": "pip + venv",
             "none": "none (set up the environment later yourself)"
+        },
+        "notebook": {
+            "__prompt__": "Which notebook tool do you want to use:",
+            "marimo": "marimo (recommended: reactive notebooks, stored as plain Python files)",
+            "jupyter": "Jupyter (.ipynb, registers the environment as Jupyter kernel)"
         },
         "init_git": "Initialize a git repository in the project folder:",
         "open_source_license": "Select an (open source) license"

@@ -77,6 +77,9 @@ target/
 .ipynb_checkpoints
 .virtual_documents
 
+# marimo (session cache with cell outputs, next to the notebooks)
+__marimo__/
+
 # pyenv / uv: .python-version pins the project's Python version, so it is kept in the repo
 # .python-version
 

@@ -40,9 +40,32 @@ pip install -e . --group dev  # requires pip >= 25.1
 {%- endif %}
 ```
 
+{% set run = {"pixi": "pixi run ", "uv": "uv run "}.get(cookiecutter.package_manager, "") -%}
+{% if cookiecutter.notebook == "marimo" -%}
+#### marimo notebooks
+
+[marimo](https://marimo.io) notebooks are stored as plain Python files in `./code/notebooks/`
+(`marimo` comes with the `dev` dependency group).
+To open the example notebook, run in the project root{% if not run %} (in the activated environment){% endif %}:
+
+```shell
+{{ run }}marimo edit code/notebooks/explore_{{ cookiecutter.project_slug }}.py
+```
+
+Do not name a notebook like the package (`{{ cookiecutter.project_slug }}.py`), since it would shadow the package import.
+marimo stores cell outputs in `__marimo__/` next to the notebooks, which is git-ignored.
+{%- else -%}
 #### Jupyter Notebooks
 
 Jupyter notebooks are stored in `./code/notebooks/`
+
+To run them in the project environment, it must be registered as Jupyter kernel (`ipykernel` comes with the `dev` dependency group).
+If `scilaunch` set up the environment, this is already done. Otherwise, run in the project root{% if not run %} (in the activated environment){% endif %}:
+
+```shell
+{{ run }}python -m ipykernel install --user --name {{ cookiecutter.project_slug }}
+```
+{%- endif %}
 
 ### R
 

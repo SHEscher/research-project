@@ -16,6 +16,8 @@ MODULE_REGEX = r'^[_a-zA-Z][_a-zA-Z0-9]+$'
 MODULE_NAME = '{{ cookiecutter.project_slug }}'
 PACKAGE_MANAGER = '{{ cookiecutter.package_manager }}'
 PYTHON_VERSION = '{{ cookiecutter.python_version }}'
+NOTEBOOK = '{{ cookiecutter.notebook }}'
+MARIMO_MIN_PYTHON = (3, 11)
 
 INSTALL_HINTS = {
     "pixi": "Install pixi: https://pixi.sh",
@@ -49,9 +51,24 @@ def find_executable(package_manager: str) -> str | None:
     return shutil.which(package_manager)
 
 
+def python_version_tuple(version: str) -> tuple[int, ...]:
+    """Return the major and minor part of a version string as tuple of ints, e.g., '3.13' -> (3, 13)."""
+    try:
+        return tuple(int(part) for part in version.split(".")[:2])
+    except ValueError:
+        return ()
+
+
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 if __name__ == '__main__':
+
+    if NOTEBOOK == "marimo" and python_version_tuple(PYTHON_VERSION) < MARIMO_MIN_PYTHON:
+        print(
+            f"\033[31m\nmarimo requires Python >= 3.11 (chosen: {PYTHON_VERSION}).\n"
+            "Choose a newer Python version, or Jupyter as notebook tool.\033[0m\n"
+        )
+        sys.exit(1)
 
     if PACKAGE_MANAGER != "none" and find_executable(PACKAGE_MANAGER) is None:
         print(
