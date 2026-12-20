@@ -18,15 +18,21 @@ from pathlib import Path
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_DIRECTORY = Path.cwd().resolve()
 PROJECT_GITIGNORE = PROJECT_DIRECTORY / ".gitignore"
-LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders (their contents are ignored, but their READMEs are tracked)
-data/*
-!data/README.md
+LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders (their contents are ignored, but READMEs at any depth are tracked)
+data/**
+!data/**/
+!data/**/README
+!data/**/README.*
 literature/pdfs/
-organization/*
-!organization/README.md
+organization/**
+!organization/**/
+!organization/**/README
+!organization/**/README.*
 publications/
-results/*
-!results/README.md
+results/**
+!results/**/
+!results/**/README
+!results/**/README.*
 
 # Private configs (e.g., passwords, API keys): code/configs/_*.toml, such as _config.toml
 code/configs/_*.toml

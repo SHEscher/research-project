@@ -8,6 +8,8 @@
 *Project data should lie in the `data/` folders, ideally in the [BIDS](https://bids-specification.readthedocs.io/en/stable/) format.
 If your research data resides somewhere else and is too big to copy, you can easily create [symbolic links](https://stackoverflow.com/questions/1951742/how-can-i-symlink-a-file-in-linux) from these sources to your `data/` folder in your project structure (`ln -s SOURCE_FOLDER ./data`).*
 
+*README files anywhere in this folder are recorded by git (committed and shared), so keep participant details and other private information in other files.*
+
 ## Description of data
 
 *List relevant information one needs to know about the (raw) data.

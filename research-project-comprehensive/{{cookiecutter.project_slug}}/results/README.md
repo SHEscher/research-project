@@ -7,6 +7,8 @@
 
 *One could refer to publications reporting (some of) the results in this folder, if applicable.*
 
+*README files anywhere in this folder are recorded by git (committed and shared), so keep participant details and other private information in other files.*
+
 ## Description of results
 
 *List relevant information one needs to know about the results.*

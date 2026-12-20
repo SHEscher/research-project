@@ -5,6 +5,8 @@
 
 ***
 
+*README files anywhere in this folder are recorded by git (committed and shared), so keep participant details and other private information in other files.*
+
 ## Important organizational aspects of the project
 
 *List relevant information one needs to know about the project organization.*
