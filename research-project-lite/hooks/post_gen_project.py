@@ -32,6 +32,8 @@ results/*
 
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
+# Folder scilaunch was called from (empty with plain cookiecutter)
+CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
 
 BLUE, GREEN, YELLOW, RED, GREY, RESET = "\033[34m", "\033[32m", "\033[33m", "\033[31m", "\033[90m", "\033[0m"
 CYAN = "\033[36m"  # shell commands in the final hints
@@ -151,7 +153,9 @@ def install_pre_commit_hook() -> bool:
 
 def caller_relative_path(path: Path) -> str:
     """Return the path relative to the directory scilaunch (or cookiecutter) was called from, if it lies within."""
-    caller_dir = os.environ.get("PWD")  # working directory of the calling shell (this hook runs in the project folder)
+    # scilaunch passes its working directory (this hook runs in the project folder). Otherwise, use the calling shell's
+    # working directory, which is stale if cookiecutter was started from another program with a different one.
+    caller_dir = CALLER_DIR or os.environ.get("PWD")
     if caller_dir:
         try:
             path = path.relative_to(Path(caller_dir).resolve())

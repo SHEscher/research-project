@@ -53,6 +53,8 @@ NOTEBOOK_FILES = {
     "jupyter": f"code/notebooks/{PROJECT_SLUG}.ipynb",
 }
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
+# Folder scilaunch was called from (empty with plain cookiecutter)
+CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
 
 # Example files of the template: listed (with hashes) in the project file .scilaunch, left out of the first commit,
 # and removable in stages with `scilaunch clean` (glob patterns relative to the project root)
@@ -464,7 +466,9 @@ def activation_step(name: str, ready: bool) -> tuple[str, ...]:
 
 def caller_relative_path(path: Path) -> str:
     """Return the path relative to the directory scilaunch (or cookiecutter) was called from, if it lies within."""
-    caller_dir = os.environ.get("PWD")  # working directory of the calling shell (this hook runs in the project folder)
+    # scilaunch passes its working directory (this hook runs in the project folder). Otherwise, use the calling shell's
+    # working directory, which is stale if cookiecutter was started from another program with a different one.
+    caller_dir = CALLER_DIR or os.environ.get("PWD")
     if caller_dir:
         try:
             path = path.relative_to(Path(caller_dir).resolve())

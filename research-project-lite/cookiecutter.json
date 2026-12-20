@@ -14,6 +14,7 @@
         "GNU General Public License v3",
         "I will add one later"
     ],
+    "_caller_dir": "",
     "__prompts__": {
         "project_name": "Select your research project name:",
         "project_slug": "Select a short name for your research project / module (one word):",
