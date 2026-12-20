@@ -27,6 +27,18 @@ results/
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 
+def remove_junk() -> None:
+    """Remove .DS_Store files and __pycache__ folders that were copied from the template (no symlinks followed)."""
+    for dirpath, dirnames, filenames in os.walk(PROJECT_DIRECTORY):  # does not descend into symlinked folders
+        directory = Path(dirpath)
+        if "__pycache__" in dirnames:
+            dirnames.remove("__pycache__")
+            if not (directory / "__pycache__").is_symlink():
+                shutil.rmtree(directory / "__pycache__")
+        if ".DS_Store" in filenames and not (directory / ".DS_Store").is_symlink():
+            (directory / ".DS_Store").unlink()
+
+
 def install_pre_commit_hook() -> bool:
     """
     Install the git pre-commit hook (secret scanning with betterleaks), if pre-commit or prek is available.
@@ -65,6 +77,9 @@ def print_step(text: str, *commands: str) -> None:
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 if __name__ == "__main__":
+
+    # Remove .DS_Store files and __pycache__ folders that cookiecutter copied from the template
+    remove_junk()
 
     # Remove license file if not open source
     if "I will add one later" in "{{ cookiecutter.open_source_license }}":

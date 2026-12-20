@@ -2,7 +2,8 @@
 """
 This hook is run after cookiecutter finishes creating the project.
 
-It cleans up the project folder, tags the template's example files in the project file .scilaunch,
+It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
+tags the template's example files in the project file .scilaunch,
 sets up the project environment with the chosen package manager (and a Jupyter kernel, if Jupyter is the chosen
 notebook tool), makes the first git commit
 (incl. lock files, without the example files), and installs the git pre-commit hook (secret scanning).
@@ -215,6 +216,18 @@ def notebook_step(name: str, ready: bool) -> tuple[str, ...]:
     return ("To open the example notebook with marimo, run:", f"{RUN_PREFIX}marimo edit {NOTEBOOK_FILES['marimo']}")
 
 
+def remove_junk() -> None:
+    """Remove .DS_Store files and __pycache__ folders that were copied from the template (no symlinks followed)."""
+    for dirpath, dirnames, filenames in os.walk(PROJECT_DIRECTORY):  # does not descend into symlinked folders
+        directory = Path(dirpath)
+        if "__pycache__" in dirnames:
+            dirnames.remove("__pycache__")
+            if not (directory / "__pycache__").is_symlink():
+                shutil.rmtree(directory / "__pycache__")
+        if ".DS_Store" in filenames and not (directory / ".DS_Store").is_symlink():
+            (directory / ".DS_Store").unlink()
+
+
 def toml_str(value: str) -> str:
     """Return a string as TOML basic string (JSON string escapes are valid in TOML)."""
     return json.dumps(value)
@@ -341,6 +354,9 @@ def print_step(text: str, *commands: str) -> None:
 # %% __main__  >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
 if __name__ == "__main__":
+
+    # Remove .DS_Store files and __pycache__ folders that cookiecutter copied from the template
+    remove_junk()
 
     # Remove license file if not open source
     if "I will add one later" in "{{ cookiecutter.open_source_license }}":
