@@ -26,6 +26,10 @@ Anticipate new lab members who are supposed to be able to orientate within this 
 At the same time, avoid too detailed descriptions.
 Down the folder structure, there are supposed to be further READMEs explaining subsequent folders & data.*
 
+**Example files**: The template added example data, literature, and code to show how to use this structure.
+They are listed in `.scilaunch`{% if cookiecutter.init_git %} and are not part of the first git commit{% endif %}.
+Review and delete them step by step with `scilaunch clean` (only list them with `scilaunch clean --list`).
+
 ## Install research code as a package
 {% if cookiecutter.package_manager == "pixi" %}
 This project uses [pixi](https://pixi.sh) to manage its environment

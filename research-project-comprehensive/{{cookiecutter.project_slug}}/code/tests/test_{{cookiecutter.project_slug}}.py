@@ -4,7 +4,7 @@
 import unittest
 
 import pytest
-from {{ cookiecutter.project_slug }}.preprocessing.freesurfer import foo
+from {{ cookiecutter.project_slug }}.configs import PROJECT_NAME
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 
@@ -29,9 +29,9 @@ def test_content(response):
     # assert 'GitHub' in BeautifulSoup(response.content).title.string
 
 
-def test_foo():
-    """Test the foo function."""
-    assert foo() is None
+def test_configs():
+    """Test that the project configs are loaded."""
+    assert PROJECT_NAME == "{{ cookiecutter.project_slug }}"
 
 
 class Test{{ cookiecutter.project_slug|title }}(unittest.TestCase):

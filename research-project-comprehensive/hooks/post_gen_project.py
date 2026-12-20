@@ -62,12 +62,11 @@ EXAMPLE_STAGES = [
     },
     {
         "stage": "Example code",
-        "description": "Example modules and sample tests (main.py, notebook, R script & the subpackages stay)",
+        "description": "Example modules (main.py, notebook, R script, tests & the subpackages stay)",
         "files": [
             f"code/{PROJECT_SLUG}/preprocessing/freesurfer.py",
             f"code/{PROJECT_SLUG}/modeling/glm.py",
             f"code/{PROJECT_SLUG}/datavisualization/plot_image.py",
-            f"code/tests/test_{PROJECT_SLUG}.py",
         ],
         "dirs": [],
     },
@@ -335,9 +334,8 @@ if __name__ == "__main__":
 
     print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
     print(
-        f"{YELLOW}The template came with example files (data, literature, code), listed in .scilaunch"
-        f"{' and not part of the first commit' if INIT_GIT else ''}.\n"
-        f"Review and delete them with: scilaunch clean\n{RESET}"
+        f"{YELLOW}The template comes with example files (data, literature, code, etc.).\n"
+        f"After orientation, review and delete them by running: scilaunch clean\n{RESET}"
     )
     print(f"\n{activation_hint(env_name, ready=env_python_path is not None)}\n")
 

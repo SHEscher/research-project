@@ -9,7 +9,6 @@ Years: {% now 'local', '%Y' %}
 import logging
 
 from {{ cookiecutter.project_slug }}.configs import config, params, paths
-from {{ cookiecutter.project_slug }}.preprocessing.freesurfer import foo
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 logger = logging.getLogger(__name__)
@@ -22,14 +21,11 @@ def main():
     """
     Run the main.
 
-    This runs some example functions and logs a message, which demonstrates how the `research-project` is structured.
+    This uses the configs and logs a message, which demonstrates how the `research-project` is structured.
     """
     # First, we extract a variable from the config object.
     # The variable 'service_x.api_key' comes from the private config file: `private_config.toml`.
     print(f"Access service x using my private key: {config.service_x.api_key}")
-
-    # Run a placeholder function from the preprocessing module
-    foo()
 
     # Print a placeholder path from the paths object, which was generated from the (public) config file: `config.toml`.
     print(f"{paths.results.GLM}/{params.weight_decay}/")
