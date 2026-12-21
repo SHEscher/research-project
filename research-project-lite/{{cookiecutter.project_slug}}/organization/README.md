@@ -9,16 +9,16 @@
 
 ## Important organizational aspects of the project
 
-*List relevant information one needs to know about the project organization.*
+<!-- scilaunch:placeholder: List relevant information one needs to know about the project organization. -->
 
 ### Ethics
 
-*Mention (approved) ethics.*
+<!-- scilaunch:placeholder: Mention (approved) ethics. -->
 
 ### Preregistration
 
-*Link to preregistration (if applicable).*
+<!-- scilaunch:placeholder: Link to preregistration (if applicable). -->
 
 ## What to find in this folder
 
-*Ethics, Grants, Participation Forms, Project Proposal, information on preregistration...*
+<!-- scilaunch:placeholder: Ethics, Grants, Participation Forms, Project Proposal, information on preregistration... -->
