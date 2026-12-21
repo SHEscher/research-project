@@ -6,8 +6,9 @@
     "full_name": "NAME LASTNAME",
     "email": "NAME@EXAMPLE.com",
     "python_version": [
-        "3.13",
         "3.14",
+        "3.15",
+        "3.13",
         "3.12",
         "3.11"
     ],
@@ -45,8 +46,9 @@
         "email": "Provide the author's email:",
         "python_version": {
             "__prompt__": "Which Python version to use (minimum version of the project):",
-            "3.13": "3.13 (recommended)",
-            "3.14": "3.14",
+            "3.14": "3.14 (recommended)",
+            "3.15": "3.15",
+            "3.13": "3.13",
             "3.12": "3.12",
             "3.11": "3.11"
         },
