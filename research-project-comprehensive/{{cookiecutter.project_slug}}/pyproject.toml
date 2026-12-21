@@ -27,7 +27,7 @@ authors = [
 maintainers = [
     { name = "{{ full_name }}"{% if email %}, email = "{{ email }}"{% endif %} },
 ]
-keywords = ["very", "great", "study"] # TODO: change to actual keywords
+keywords = ["very", "great", "study"] # TODO(scilaunch): change to actual keywords
 # Check for classifiers: https://pypi.org/classifiers/
 classifiers = [
     "Development Status :: 1 - Planning",
@@ -68,7 +68,7 @@ dev = [
 # pixi environment: https://pixi.sh/latest/python/pyproject_toml/
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"] # TODO: keep only intended platforms
+platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"] # TODO(scilaunch): keep only intended platforms
 
 # Conda packages (from conda-forge), add more with `pixi add <package>`
 [tool.pixi.dependencies]
@@ -85,9 +85,9 @@ default = { features = ["dev"], solve-group = "default" }
 {%- endif %}
 
 [project.urls]
-# homepage = "https://www.{{ cookiecutter.project_slug }}.org" # TODO: change to actual homepage and uncomment
-# documentation = "https://readthedocs.org" # TODO: change to actual documentation  and uncomment
-# repository = "https://github.com/USER_NAME/{{ cookiecutter.project_slug }}" # TODO: change to actual repository (e.g., GitHub, GitLab, or so)
+# homepage = "https://www.{{ cookiecutter.project_slug }}.org" # TODO(scilaunch): change to actual homepage and uncomment
+# documentation = "https://readthedocs.org" # TODO(scilaunch): change to actual documentation and uncomment
+# repository = "https://github.com/USER_NAME/{{ cookiecutter.project_slug }}" # TODO(scilaunch): change to actual repository (e.g., GitHub, GitLab, or so)
 # Consider other URLs: pre-registration, data repository, etc.
 
 # Entry points for the project

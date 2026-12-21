@@ -534,6 +534,10 @@ def print_next_steps(
         )
     print_step(*notebook_step(env_name, env_ready=notebook_ready))
     print_step(
+        "Some project files contain TODOs for you (e.g., the keywords in pyproject.toml).\nTo list them, run:",
+        "scilaunch todo",
+    )
+    print_step(
         "The template comes with example files (data, literature, code, etc.).\n"
         "After orientation, review and delete them by running:",
         "scilaunch clean",
