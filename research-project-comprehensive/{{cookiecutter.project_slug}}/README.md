@@ -120,9 +120,16 @@ together with the development tools (`dev` dependency group in `pyproject.toml`)
 pip install -e . --group dev  # requires pip >= 25.1
 ```
 {% endif %}
+{% if cookiecutter.package_manager == "pixi" -%}
+**Note**: pixi installs the research code in editable mode (`editable = true` in `pyproject.toml`),
+{%- elif cookiecutter.package_manager == "uv" -%}
+**Note**: `uv sync` installs the research code in editable mode,
+{%- else -%}
 **Note**: The research code is installed in editable mode (`-e`),
-i.e., changes to the code will be directly reflected in the installed package.
-Moreover, the code keeps its access to the research data in the underlying folder structure.
+{%- endif %}
+i.e., changes to the code take effect without reinstalling the package.
+Moreover, the code finds the research data through the project's folder structure,
+so keep the editable install.
 
 *R*-projects should be initialized in the project root `.` with, e.g., `RStudio` as *existing directory*.
 Corresponding *R*-scripts can be stored in `./code/Rscripts/`
