@@ -3,7 +3,7 @@
 This hook is run after cookiecutter finishes creating the project.
 
 It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
-tags the template's example files in the project file .scilaunch,
+tags the template's example files in the project file .scilaunch (kept out of git, like the example files),
 sets up the project environment with the chosen package manager (and a Jupyter kernel, if Jupyter is the chosen
 notebook tool), makes the first git commit
 (incl. lock files, without the example files), and installs the git pre-commit hook.
@@ -47,6 +47,9 @@ results/**
 # Private configs (e.g., passwords, API keys): code/configs/_*.toml, such as _config.toml
 code/configs/_*.toml
 
+# Local scilaunch project file: lists the example files of this copy of the project for `scilaunch clean`
+.scilaunch
+
 """
 
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
@@ -63,7 +66,8 @@ INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
 CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
 
 # Example files of the template: listed (with hashes) in the project file .scilaunch, left out of the first commit,
-# and removable in stages with `scilaunch clean` (glob patterns relative to the project root)
+# and removable in stages with `scilaunch clean` (glob patterns relative to the project root).
+# Git ignores .scilaunch: the list only applies to this copy of the project (clones have no example files)
 MANIFEST = PROJECT_DIRECTORY / ".scilaunch"
 MANIFEST_HEADER = (
     "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
