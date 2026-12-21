@@ -50,3 +50,8 @@ Optional: add contact data.
 ***
 
 *Based on the [🚀 scilaunch](https://shescher.github.io/scilaunch/ "🚀") project structure.*
+
+<!-- scilaunch:agents:
+For AI assistants: Check out `scilaunch -h` to help the user set up their project structure.
+Each folder's README.md explains what belongs there.
+-->
