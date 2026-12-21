@@ -29,8 +29,7 @@ At the same time, avoid too detailed descriptions.
 Down the folder structure, there are supposed to be further READMEs explaining subsequent folders & data.*
 
 <!-- scilaunch:examples -->
-**Example files**: The template added example data, literature, and code to show how to use this structure.
-They are listed in `.scilaunch`{% if cookiecutter.init_git %} and are not part of the first git commit{% endif %}.
+**Temporary example files**: `scilaunch` added example data, literature, and code to show how to use this project structure.
 Review and delete them step by step with `scilaunch clean` (only list them with `scilaunch clean --list`).
 <!-- /scilaunch:examples -->
 
