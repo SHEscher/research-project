@@ -141,7 +141,7 @@ Similarly, use this structure for Matlab or other programming languages, which a
 
 ## Publications
 
-<!-- scilaunch:placeholder: List publications resulted from this project (including papers, posters, talks, ...) -->
+<!-- scilaunch:placeholder: List publications that resulted from this project (including papers, posters, talks, ...) -->
 
 ## Preregistration
 

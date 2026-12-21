@@ -34,7 +34,7 @@ Down the folder structure, there are supposed to be further READMEs explaining s
 
 ## Publications
 
-<!-- scilaunch:placeholder: List publications resulted from this project (including papers, posters, talks, ...) -->
+<!-- scilaunch:placeholder: List publications that resulted from this project (including papers, posters, talks, ...) -->
 
 ## Preregistration
 
