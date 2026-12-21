@@ -211,12 +211,7 @@ if __name__ == "__main__":
         git_step = git_init_and_commit()
         if git_step is None:
             pre_commit_installed = install_pre_commit_hook()
-    else:
-        # Remove .gitignore file
-        # PROJECT_GITIGNORE.unlink()
-
-        # Without git, there is no use for the pre-commit hook
-        (PROJECT_DIRECTORY / ".pre-commit-config.yaml").unlink(missing_ok=True)
+    # Without git, .gitignore and .pre-commit-config.yaml stay: they protect data and secrets once git is set up later
 
     # Next steps (all commands are meant to be run in the project folder)
     print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
