@@ -1,0 +1,30 @@
+{#- The name is split into given and family names: at a comma ("Family, Given"), else at the last space #}
+{%- set full_name = (cookiecutter.full_name or '') | string | trim %}
+{%- if ',' in full_name %}
+{%- set family = full_name.split(',', 1)[0] | trim %}
+{%- set given = full_name.split(',', 1)[1] | trim %}
+{%- else %}
+{%- set words = full_name.split() %}
+{%- set family = words[-1] if words else '' %}
+{%- set given = words[:-1] | join(' ') %}
+{%- endif %}
+{%- if not family %}{% set family, given = 'LASTNAME', given or 'NAME' %}{% endif %}
+{#- The email only if it is valid for CITATION.cff (^[\S]+@[\S]+\.[\S]{2,}$) #}
+{%- set email = (cookiecutter.email or '') | string | trim %}
+{%- set at = email.split('@') %}
+{%- set email_ok = at | length == 2 and at[0] and '.' in at[1][1:] and at[1].split('.')[-1] | length >= 2 and ' ' not in email -%}
+# How to cite this project (e.g., for GitHub's "Cite this repository"): https://citation-file-format.github.io
+# TODO(scilaunch): add co-authors (e.g., with `scilaunch add author`), and the ORCID iDs and affiliations
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "{{ cookiecutter.project_name | replace("\\", "\\\\") | replace('"', '\\"') }}"
+authors:
+{%- if given %}
+  - given-names: "{{ given | replace("\\", "\\\\") | replace('"', '\\"') }}"
+    family-names: "{{ family | replace("\\", "\\\\") | replace('"', '\\"') }}"
+{%- else %}
+  - family-names: "{{ family | replace("\\", "\\\\") | replace('"', '\\"') }}"
+{%- endif %}
+{%- if email_ok %}
+    email: "{{ email | replace("\\", "\\\\") | replace('"', '\\"') }}"
+{%- endif %}

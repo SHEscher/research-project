@@ -41,6 +41,7 @@ And this is an excerpt of what you get:
 ```text
 🚀 yourgreatstudy/
 ├── 📄 README.md
+├── 📄 CITATION.cff
 ├── 📂 code
 │   ├── 📁 Rscripts
 │   ├── 📁 configs
@@ -73,7 +74,7 @@ And this is an excerpt of what you get:
 
 ## TODO's
 
-- [ ] Option to add multiple authors
+- [x] Option to add multiple authors (`scilaunch add author`)
 - [ ] Option to add project keywords
 - [ ] Optional: Add examples for other data types than MRI, including simulation studies
 - [ ] ...

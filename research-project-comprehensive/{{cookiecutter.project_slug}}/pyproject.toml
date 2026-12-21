@@ -21,7 +21,7 @@ requires-python = ">={{ cookiecutter.python_version }}"
 license = "{{ spdx }}"
 license-files = ["LICENSE"]
 {%- endif %}
-authors = [
+authors = [  # TODO(scilaunch): add co-authors (e.g., with `scilaunch add author`)
     { name = "{{ full_name }}"{% if email %}, email = "{{ email }}"{% endif %} },
 ]
 maintainers = [
