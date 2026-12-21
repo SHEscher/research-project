@@ -75,6 +75,7 @@ And this is an excerpt of what you get:
 ## TODO's
 
 - [x] Option to add multiple authors (`scilaunch add author`)
+- [ ] lite: `code/README.md` links to `../data/README.md`, which lite projects do not have
 - [ ] Option to add project keywords
 - [ ] Optional: Add examples for other data types than MRI, including simulation studies
 - [ ] ...
