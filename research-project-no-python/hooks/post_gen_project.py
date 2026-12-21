@@ -229,5 +229,6 @@ if __name__ == "__main__":
             "pip install pre-commit",
             "pre-commit install",
         )
+    print_step("The READMEs have sections for you to fill in. To list them, run:", "scilaunch readme")
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END
