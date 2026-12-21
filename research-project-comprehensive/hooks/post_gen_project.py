@@ -51,6 +51,12 @@ code/configs/_*.toml
 .scilaunch
 
 """
+# Folders whose contents the lines above ignore (apart from READMEs): example files in them never reach git
+GIT_IGNORED_DIRS = tuple(
+    line.removesuffix("**")
+    for line in LINES_TO_ADD_TO_GITIGNORE.splitlines()
+    if line and not line.startswith(("#", "!")) and line.endswith(("/", "/**"))
+)
 
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
 PACKAGE_MANAGER = "{{ cookiecutter.package_manager }}"
@@ -397,6 +403,19 @@ def git_failure(message: str, remaining: list[str]) -> tuple[str, ...]:
     )
 
 
+def manual_git_commands(untracked: list[str]) -> list[str]:
+    """
+    Return the commands to set up git by hand: init, add, untrack the example files, commit, install pre-commit.
+
+    Only example files outside the git-ignored folders need to be untracked (e.g., not the example data).
+    """
+    committable = [file for file in untracked if not file.startswith(GIT_IGNORED_DIRS)]
+    commands = ["git init --initial-branch=main", "git add ."]
+    if committable:
+        commands.append(shlex.join(["git", "rm", "--cached", "--quiet", "--ignore-unmatch", "--", *committable]))
+    return [*commands, f'git commit -m "Initial commit of {PROJECT_SLUG}"', f"{RUN_PREFIX}pre-commit install"]
+
+
 def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
     """
     Initialize git (if needed) and make the first commit of the project, leaving the given files untracked.
@@ -405,16 +424,11 @@ def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
 
     :return: None on success, else how to finish the git setup by hand (text, commands)
     """
-    commit = f'git commit -m "Initial commit of {PROJECT_SLUG}"'
+    commands = manual_git_commands(untracked)  # for the next steps, if a git step fails
+    setup, commit = commands[:-1], commands[-2]  # without pre-commit install (added by git_failure)
     if shutil.which("git") is None:
         print(f"{YELLOW}\ngit is not installed, so the project has no git repository yet.\n{RESET}")
-        return (
-            "To track the project with git, install git (https://git-scm.com), then run:",
-            "git init --initial-branch=main",
-            "git add .",
-            commit,
-            f"{RUN_PREFIX}pre-commit install",
-        )
+        return ("To track the project with git, install git (https://git-scm.com), then run:", *commands)
 
     if not (PROJECT_DIRECTORY / ".git").exists():
         print(f"{BLUE}\nActivating git in {PROJECT_SLUG} ...\n{RESET}")
@@ -424,7 +438,7 @@ def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
             if result.returncode == 0:
                 git("symbolic-ref", "HEAD", "refs/heads/main")
         if result.returncode != 0:
-            return git_failure(git_message(result), ["git init", "git add .", commit])
+            return git_failure(git_message(result), setup)
 
     # Act only on the repository of the project, never on an enclosing one (if the project lies inside a repository)
     root = git("rev-parse", "--show-toplevel", quiet=True)
@@ -434,12 +448,12 @@ def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
             if root.returncode != 0
             else f"The project folder is not the root of its own git repository (root: {root.stdout.strip()})."
         )
-        return git_failure(message, ["git init", "git add .", commit])
+        return git_failure(message, setup)
 
     print(f"{BLUE}\nRunning git add . & do first project commit (without the example files) ...\n{RESET}")
     result = git("add", ".")
     if result.returncode != 0:
-        return git_failure(git_message(result), ["git add .", commit])
+        return git_failure(git_message(result), setup[1:])
     if untracked:
         result = git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", *untracked, quiet=True)
         if result.returncode != 0:
@@ -634,7 +648,7 @@ if __name__ == "__main__":
             "The git setup",
             git_init_and_commit,
             untracked,
-            fallback=("Set up git by hand: git init, git add ., git commit, and pre-commit install.",),
+            fallback=("To set up git by hand, run:", *manual_git_commands(untracked)),
         )
         if git_step is None:
             pre_commit_installed = guarded(
