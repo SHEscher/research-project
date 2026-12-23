@@ -108,13 +108,15 @@ if (dir.exists(PROJECT_ROOT)) {
     cat(sprintf("New working dir:\t%s\n", getwd()))
 }
 
-# --- Welcome ---
+# --- Welcome (turn it off with SHOW_BANNER = false in config.toml, or just for you in _config.toml) ---
 .w <- 95
-cat(paste0(
-    "\n", strrep("*", .w), "\n", strrep("*", .w), "\n\n",
-    strrep(" ", max(0, (.w - nchar(PROJECT_NAME)) %/% 2)), PROJECT_NAME, "\n\n",
-    strrep("*", .w), "\n", strrep("*", .w), "\n\n"
-))
+if (!isFALSE(config$SHOW_BANNER)) {
+    cat(paste0(
+        "\n", strrep("*", .w), "\n", strrep("*", .w), "\n\n",
+        strrep(" ", max(0, (.w - nchar(PROJECT_NAME)) %/% 2)), PROJECT_NAME, "\n\n",
+        strrep("*", .w), "\n", strrep("*", .w), "\n\n"
+    ))
+}
 
 # Clean up helper objects
 rm(list = intersect(

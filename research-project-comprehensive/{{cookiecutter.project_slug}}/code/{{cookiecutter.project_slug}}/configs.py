@@ -267,9 +267,10 @@ paths = config.paths  # ready for import in other scripts
 params = config.params  # ready for import in other scripts
 logging.config.dictConfig(config.logging.asdict())  # in other scripts: import logging & logging.getLogger(__name__)
 
-# Welcome
-_w = 95
-print("\n" + ("*" * _w + "\n") * 2 + "\n" + f"{PROJECT_NAME:^{_w}}" + "\n" * 2 + ("*" * _w + "\n") * 2)
+# Welcome (turn it off with SHOW_BANNER = false in config.toml, or just for you in _config.toml)
+if getattr(config, "SHOW_BANNER", True):
+    _w = 95
+    print("\n" + ("*" * _w + "\n") * 2 + "\n" + f"{PROJECT_NAME:^{_w}}" + "\n" * 2 + ("*" * _w + "\n") * 2)
 
 # Set the project working directory
 _set_wd(PROJECT_ROOT)

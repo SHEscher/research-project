@@ -5,6 +5,8 @@
 # This file is loaded first, then the private files (sorted); their values update (deep-merge) the values here.
 
 PROJECT_NAME = "{{ cookiecutter.project_slug }}"
+# Print the project name when the configs are loaded (to turn it off just for you, set it in "_config.toml")
+SHOW_BANNER = true
 
 # Set paths
 [paths]
