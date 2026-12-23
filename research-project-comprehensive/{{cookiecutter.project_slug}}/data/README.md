@@ -31,4 +31,7 @@ Moreover, mention how the data is structured, e.g., in [BIDS](https://bids-speci
 
 ## COPYRIGHT/LICENSE
 
-<!-- scilaunch:placeholder: One could add information about data sharing, license and copy right issues -->
+<!-- scilaunch:placeholder:
+One could add information about data sharing, license and copyright issues.
+Note that the project's LICENSE covers the code, not necessarily the data, which may need their own terms (e.g., CC BY 4.0, or a data use agreement for participant data).
+-->

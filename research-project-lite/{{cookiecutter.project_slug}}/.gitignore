@@ -88,6 +88,8 @@ celerybeat-schedule
 
 # dotenv
 .env
+.env.*
+!.env.example
 
 # virtualenv
 .venv
@@ -118,4 +120,6 @@ ENV/
 # R
 .Rproj.user/
 .Rhistory
+.RData
+.Renviron
 *.Rproj
