@@ -18,12 +18,14 @@ from pathlib import Path
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_DIRECTORY = Path.cwd().resolve()
 PROJECT_GITIGNORE = PROJECT_DIRECTORY / ".gitignore"
+# Protection rules, the same in all three variants (scilaunch's tests check that they stay identical)
 LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders (their contents are ignored, but READMEs at any depth are tracked)
 data/**
 !data/**/
 !data/**/README
 !data/**/README.*
 literature/pdfs/
+literature/**/*.pdf
 organization/**
 !organization/**/
 !organization/**/README
@@ -36,6 +38,9 @@ results/**
 
 # Private configs (e.g., passwords, API keys): code/configs/_*.toml, such as _config.toml
 code/configs/_*.toml
+
+# Local scilaunch project file: lists the example files of this copy of the project for `scilaunch clean`
+.scilaunch
 
 """
 

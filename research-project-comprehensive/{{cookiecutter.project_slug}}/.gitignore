@@ -20,8 +20,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -128,4 +128,4 @@ ENV/
 .Rhistory
 .RData
 .Renviron
-*.Rproj
+# *.Rproj: RStudio project files are kept in the repo (only .Rproj.user/ is ignored)

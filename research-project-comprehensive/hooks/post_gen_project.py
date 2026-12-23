@@ -28,12 +28,14 @@ from typing import Any
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_DIRECTORY = Path.cwd().resolve()
 PROJECT_GITIGNORE = PROJECT_DIRECTORY / ".gitignore"
+# Protection rules, the same in all three variants (scilaunch's tests check that they stay identical)
 LINES_TO_ADD_TO_GITIGNORE = """# Bigger research folders (their contents are ignored, but READMEs at any depth are tracked)
 data/**
 !data/**/
 !data/**/README
 !data/**/README.*
 literature/pdfs/
+literature/**/*.pdf
 organization/**
 !organization/**/
 !organization/**/README
