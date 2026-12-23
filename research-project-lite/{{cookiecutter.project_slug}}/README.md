@@ -32,6 +32,17 @@ At the same time, avoid too detailed descriptions.
 Down the folder structure, there are supposed to be further READMEs explaining subsequent folders & data.
 -->
 
+## Git hooks
+
+After cloning this repository, activate its git hooks once:
+
+```shell
+pre-commit install  # needs pre-commit (e.g., pip install pre-commit)
+```
+
+They check each commit for secrets (e.g., passwords) and for data files outside `data/`.
+To commit a data file on purpose, see the hook `no-data-files` in `.pre-commit-config.yaml`.
+
 ## Publications
 
 <!-- scilaunch:placeholder: List publications that resulted from this project (including papers, posters, talks, ...) -->

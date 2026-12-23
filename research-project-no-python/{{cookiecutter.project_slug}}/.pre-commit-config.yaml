@@ -10,3 +10,13 @@ repos:
         additional_dependencies: ["betterleaks-cli==2.0.3"]
         entry: bash -o pipefail -c 'git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact'
         pass_filenames: false
+
+      # Keep data files out of the repository: data belong in data/ (git ignores its contents, apart from READMEs).
+      # To commit such a file on purpose, run `SKIP=no-data-files git commit ...` once, or add its path to `exclude`
+      # below (e.g., '^(data|results|organization)/|^code/tests/fixtures/'), so that collaborators see the decision
+      - id: no-data-files
+        name: Data files belong in data/
+        language: fail
+        entry: "Data files belong in data/. To commit them anyway, run `SKIP=no-data-files git commit ...`, or add their paths to `exclude` of the hook 'no-data-files' in .pre-commit-config.yaml:"
+        files: '(?i)\.(csv|tsv|xlsx?|ods|sav|dta|sas7bdat|mat|rds|rdata|rda|feather|parquet|h5|hdf5|nii|nii\.gz|mgz|edf|bdf|fif|vhdr|eeg|set|fdt|pkl|pickle|npy|npz)$'
+        exclude: '^(data|results|organization)/'

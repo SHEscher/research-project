@@ -139,6 +139,23 @@ Corresponding *R*-scripts can be stored in `./code/Rscripts/`
 
 Similarly, use this structure for Matlab or other programming languages, which are employed in this project.
 
+## Git hooks
+
+After cloning this repository, activate its git hooks once:
+
+```shell
+{%- if cookiecutter.package_manager == "pixi" %}
+pixi run pre-commit install
+{%- elif cookiecutter.package_manager == "uv" %}
+uv run pre-commit install
+{%- else %}
+pre-commit install  # in the activated environment (or install it first: pip install pre-commit)
+{%- endif %}
+```
+
+They check each commit for secrets (e.g., passwords) and for data files outside `data/`.
+To commit a data file on purpose, see the hook `no-data-files` in `.pre-commit-config.yaml`.
+
 ## Publications
 
 <!-- scilaunch:placeholder: List publications that resulted from this project (including papers, posters, talks, ...) -->

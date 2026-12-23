@@ -37,6 +37,17 @@ Down the folder structure, there are supposed to be further READMEs explaining s
 Review and delete them step by step with `scilaunch clean` (only list them with `scilaunch clean --list`).
 <!-- /scilaunch:examples -->
 
+## Git hooks
+
+After cloning this repository, activate its git hooks once:
+
+```shell
+pre-commit install  # needs pre-commit (e.g., pip install pre-commit)
+```
+
+They check each commit for secrets (e.g., passwords) and for data files outside `data/`.
+To commit a data file on purpose, see the hook `no-data-files` in `.pre-commit-config.yaml`.
+
 ## Publications
 
 <!-- scilaunch:placeholder: List publications that resulted from this project (including papers, posters, talks, ...) -->
