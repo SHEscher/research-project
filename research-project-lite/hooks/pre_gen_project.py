@@ -6,7 +6,7 @@ import re
 import sys
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
-MODULE_REGEX = r"^[_a-zA-Z][_a-zA-Z0-9]+$"
+MODULE_REGEX = r"^[_a-zA-Z][_a-zA-Z0-9]*$"
 # The slug can be typed by hand, so backslashes and quotes are escaped to keep this file valid Python
 MODULE_NAME = "{{ cookiecutter.project_slug | replace('\\', '\\\\') | replace('"', '\\"') }}"
 

@@ -1,8 +1,7 @@
 {
     "project_name": "MyGreatStudy",
-    "project_slug": "{{ cookiecutter.project_name | slugify(separator='_') }}",
+    "project_slug": "{%- set slug = cookiecutter.project_name | slugify(separator='_') -%}{{ 'project_' ~ slug if slug and slug[0] in '0123456789' else slug }}",
     "project_short_description": "{{ cookiecutter.project_name}} comprises great reproducible research",
-    "version": "0.1.0",
     "full_name": "NAME LASTNAME",
     "email": "NAME@EXAMPLE.com",
     "init_git": true,
@@ -23,7 +22,6 @@
         "project_name": "Select your research project name:",
         "project_slug": "Select a short name for your research project / module (one word):",
         "project_short_description": "Write a short project description:",
-        "version": "Version of your research project:",
         "full_name": "Provide the full name of the main author:",
         "email": "Provide the author's email:",
         "init_git": "Initialize a git repository in the project folder:",
