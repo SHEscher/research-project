@@ -3,16 +3,21 @@
 This hook is run after cookiecutter finishes creating the project.
 
 It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
-makes the first git commit, and installs the git pre-commit hook.
+tags the example files in the project file .scilaunch (for `scilaunch clean`), makes the first git commit
+(without the example files), and installs the git pre-commit hook.
 """
 
 # %% Import
 from __future__ import annotations
 
+import hashlib
+import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
+from datetime import date
 from pathlib import Path
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -43,11 +48,47 @@ code/configs/_*.toml
 .scilaunch
 
 """
+# Folders whose contents the lines above ignore (apart from READMEs): example files in them never reach git
+GIT_IGNORED_DIRS = tuple(
+    line.removesuffix("**")
+    for line in LINES_TO_ADD_TO_GITIGNORE.splitlines()
+    if line and not line.startswith(("#", "!")) and line.endswith(("/", "/**"))
+)
 
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
 # Folder scilaunch was called from (empty with plain cookiecutter)
 CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
+
+# Example files of the template: listed (with hashes) in the project file .scilaunch, left out of the first commit,
+# and removable in stages with `scilaunch clean` (glob patterns relative to the project root).
+# Git ignores .scilaunch: the list only applies to this copy of the project (clones have no example files)
+MANIFEST = PROJECT_DIRECTORY / ".scilaunch"
+MANIFEST_HEADER = (
+    "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
+    "# [[examples]] lists the example files of the project template (path = SHA-256 at creation).\n"
+    "# Run `scilaunch clean` to review and delete them. Remove an entry to keep a file as your own.\n"
+    "# [[notes]] marks the note about them in README.md (SHA-256 of its text), removed once they are gone.\n"
+)
+# The note about the example files in README.md, between marker lines (found the same way by scilaunch's clean.py)
+EXAMPLES_NOTE = re.compile(
+    r"^[ \t]*<!--[ \t]*scilaunch:examples[ \t]*-->[ \t]*\r?\n(.*?)^[ \t]*<!--[ \t]*/scilaunch:examples[ \t]*-->",
+    re.MULTILINE | re.DOTALL,
+)
+EXAMPLE_STAGES = [
+    {
+        "stage": "Example data",
+        "description": "BIDS-formatted example neuroimaging data (git-ignored)",
+        "files": ["data/sub-*/**/*", "data/derivatives/**/*", "data/participants.*", "data/dataset_description.json"],
+        "dirs": ["data/sub-*", "data/derivatives"],  # removed when empty after cleaning
+    },
+    {
+        "stage": "Example literature",
+        "description": "Example BibTeX files and an example PDF",
+        "files": ["literature/PUBLICATION_*.bib", "literature/pdfs/Gorgolewski2016.pdf"],
+        "dirs": [],
+    },
+]
 
 BLUE, GREEN, YELLOW, RED, GREY, RESET = "\033[34m", "\033[32m", "\033[33m", "\033[31m", "\033[90m", "\033[0m"
 CYAN = "\033[36m"  # shell commands in the final hints
@@ -66,6 +107,77 @@ def remove_junk() -> None:
                 shutil.rmtree(directory / "__pycache__")
         if ".DS_Store" in filenames and not (directory / ".DS_Store").is_symlink():
             (directory / ".DS_Store").unlink()
+
+
+def toml_str(value: str) -> str:
+    """Return a string as TOML basic string (JSON string escapes are valid in TOML)."""
+    return json.dumps(value)
+
+
+def collect_examples() -> list[dict]:
+    """Return the stages of example files, with the SHA-256 hash of each file, and the example directories."""
+    stages = []
+    for stage in EXAMPLE_STAGES:
+        files = sorted(
+            {
+                path.relative_to(PROJECT_DIRECTORY).as_posix()
+                for pattern in stage["files"]
+                for path in PROJECT_DIRECTORY.glob(pattern)
+                if path.is_file() and path.name != ".DS_Store"
+            }
+        )
+        dirs = sorted(
+            {
+                path.relative_to(PROJECT_DIRECTORY).as_posix()
+                for pattern in stage["dirs"]
+                for path in PROJECT_DIRECTORY.glob(pattern)
+                if path.is_dir()
+            }
+        )
+        hashes = {file: hashlib.sha256((PROJECT_DIRECTORY / file).read_bytes()).hexdigest() for file in files}
+        stages.append({**stage, "files": hashes, "dirs": dirs})
+    return stages
+
+
+def examples_note_hash() -> str | None:
+    """Return the SHA-256 hash of the note about the example files in README.md (None if its markers are missing)."""
+    match = EXAMPLES_NOTE.search((PROJECT_DIRECTORY / "README.md").read_text(encoding="utf-8"))
+    if match is None:
+        return None
+    # The normalization (whitespace collapsed) must match note_hash() in scilaunch's clean.py
+    return hashlib.sha256(" ".join(match.group(1).split()).encode("utf-8")).hexdigest()
+
+
+def write_manifest(stages: list[dict], note_sha: str | None) -> None:
+    """
+    Write the project file .scilaunch, which tags the example files for `scilaunch clean`.
+
+    With `note_sha`, it also lists the note about the example files in README.md, which `scilaunch clean` removes
+    once no example files are left.
+    """
+    lines = [
+        MANIFEST_HEADER,
+        "[template]",
+        'name = "research-project (no python)"',
+        f"created = {toml_str(date.today().isoformat())}",
+        "",
+    ]
+    for stage in stages:
+        if not stage["files"]:
+            continue
+        lines += [
+            "[[examples]]",
+            f"stage = {toml_str(stage['stage'])}",
+            f"description = {toml_str(stage['description'])}",
+            f"dirs = [{', '.join(toml_str(d) for d in stage['dirs'])}]",
+            "",
+            "[examples.files]",
+            *(f"{toml_str(file)} = {toml_str(sha)}" for file, sha in stage["files"].items()),
+            "",
+        ]
+    if note_sha is not None:
+        lines += ["[[notes]]", 'file = "README.md"', f"sha256 = {toml_str(note_sha)}", ""]
+    MANIFEST.write_text("\n".join(lines), encoding="utf-8")
 
 
 def git(*args: str, quiet: bool = False) -> subprocess.CompletedProcess:
@@ -99,24 +211,36 @@ def git_failure(message: str, remaining: list[str]) -> tuple[str, ...]:
     )
 
 
-def git_init_and_commit() -> tuple[str, ...] | None:
+def manual_git_commands(untracked: list[str]) -> list[str]:
     """
-    Initialize git (if needed) and make the first commit of the project.
+    Return the commands to set up git by hand: init, add, untrack the example files, commit, install pre-commit.
+
+    Only example files outside the git-ignored folders need to be untracked (e.g., not the example data).
+    """
+    committable = [file for file in untracked if not file.startswith(GIT_IGNORED_DIRS)]
+    commands = ["git init --initial-branch=main", "git add ."]
+    if committable:
+        commands.append(shlex.join(["git", "rm", "--cached", "--quiet", "--ignore-unmatch", "--", *committable]))
+    return [
+        *commands,
+        f'git commit -m "Initial commit of {PROJECT_SLUG}"',
+        "pre-commit install  # (needs pre-commit: pip install pre-commit)",
+    ]
+
+
+def git_init_and_commit(untracked: list[str]) -> tuple[str, ...] | None:
+    """
+    Initialize git (if needed) and make the first commit of the project, leaving the given files untracked.
 
     If a git command fails, print its message and skip the remaining git steps.
 
     :return: None on success, else how to finish the git setup by hand (text, commands)
     """
-    commit = f'git commit -m "Initial commit of {PROJECT_SLUG}"'
+    commands = manual_git_commands(untracked)  # for the next steps, if a git step fails
+    setup, commit = commands[:-1], commands[-2]  # without pre-commit install
     if shutil.which("git") is None:
         print(f"{YELLOW}\ngit is not installed, so the project has no git repository yet.\n{RESET}")
-        return (
-            "To track the project with git, install git (https://git-scm.com), then run:",
-            "git init --initial-branch=main",
-            "git add .",
-            commit,
-            "pre-commit install  # (needs pre-commit: pip install pre-commit)",
-        )
+        return ("To track the project with git, install git (https://git-scm.com), then run:", *commands)
 
     if not (PROJECT_DIRECTORY / ".git").exists():
         print(f"{BLUE}\nActivating git in {PROJECT_SLUG} ...\n{RESET}")
@@ -126,7 +250,7 @@ def git_init_and_commit() -> tuple[str, ...] | None:
             if result.returncode == 0:
                 git("symbolic-ref", "HEAD", "refs/heads/main")
         if result.returncode != 0:
-            return git_failure(git_message(result), ["git init", "git add .", commit])
+            return git_failure(git_message(result), setup)
 
     # Act only on the repository of the project, never on an enclosing one (if the project lies inside a repository)
     root = git("rev-parse", "--show-toplevel", quiet=True)
@@ -136,12 +260,17 @@ def git_init_and_commit() -> tuple[str, ...] | None:
             if root.returncode != 0
             else f"The project folder is not the root of its own git repository (root: {root.stdout.strip()})."
         )
-        return git_failure(message, ["git init", "git add .", commit])
+        return git_failure(message, setup)
 
-    print(f"{BLUE}\nRunning git add . & do first project commit ...\n{RESET}")
+    print(f"{BLUE}\nRunning git add . & do first project commit (without the example files) ...\n{RESET}")
     result = git("add", ".")
     if result.returncode != 0:
-        return git_failure(git_message(result), ["git add .", commit])
+        return git_failure(git_message(result), setup[1:])
+    if untracked:
+        result = git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", *untracked, quiet=True)
+        if result.returncode != 0:
+            print(f"{YELLOW}\nThe example files could not be left out of the first commit:")
+            print(f"{git_message(result)}{RESET}")
     result = git("commit", "-m", f"Initial commit of {PROJECT_SLUG}")
     if result.returncode != 0:
         return git_failure(git_message(result), [commit])  # the files are staged already
@@ -211,9 +340,13 @@ if __name__ == "__main__":
         f.seek(0, 0)
         f.write(LINES_TO_ADD_TO_GITIGNORE + file_content)
 
+    # Tag the example files (before anything else changes them)
+    example_stages = collect_examples()
+    write_manifest(example_stages, note_sha=examples_note_hash())
+
     pre_commit_installed, git_step = True, None
     if INIT_GIT:
-        git_step = git_init_and_commit()
+        git_step = git_init_and_commit([file for stage in example_stages for file in stage["files"]])
         if git_step is None:
             pre_commit_installed = install_pre_commit_hook()
     # Without git, .gitignore and .pre-commit-config.yaml stay: they protect data and secrets once git is set up later
@@ -229,6 +362,16 @@ if __name__ == "__main__":
             "pip install pre-commit",
             "pre-commit install",
         )
-    print_step("The READMEs have sections for you to fill in. To list them, run:", "scilaunch readme")
+    print_step(
+        "Some project files contain TODOs for you (e.g., the co-authors in CITATION.cff),\n"
+        "and the READMEs have sections for you to fill in. To list them, run:",
+        "scilaunch todo",
+        "scilaunch readme",
+    )
+    print_step(
+        "The template comes with example files (data and literature).\n"
+        "After orientation, review and delete them by running:",
+        "scilaunch clean",
+    )
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END

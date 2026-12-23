@@ -32,6 +32,11 @@ At the same time, avoid too detailed descriptions.
 Down the folder structure, there are supposed to be further READMEs explaining subsequent folders & data.
 -->
 
+<!-- scilaunch:examples -->
+**Temporary example files**: `scilaunch` added example data and literature to show how to use this project structure.
+Review and delete them step by step with `scilaunch clean` (only list them with `scilaunch clean --list`).
+<!-- /scilaunch:examples -->
+
 ## Publications
 
 <!-- scilaunch:placeholder: List publications that resulted from this project (including papers, posters, talks, ...) -->
