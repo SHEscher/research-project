@@ -77,6 +77,8 @@ CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"',
 # and removable in stages with `scilaunch clean` (glob patterns relative to the project root).
 # Git ignores .scilaunch: the list only applies to this copy of the project (clones have no example files)
 MANIFEST = PROJECT_DIRECTORY / ".scilaunch"
+# Folder of this template variant (from cookiecutter), for the template version and commit in .scilaunch
+TEMPLATE_DIR = Path({{ cookiecutter.get("_repo_dir", "") | tojson }})
 MANIFEST_HEADER = (
     "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
     "# [[examples]] lists the example files of the project template (path = SHA-256 at creation).\n"
@@ -347,6 +349,20 @@ def examples_note_hash() -> str | None:
     return hashlib.sha256(" ".join(match.group(1).split()).encode("utf-8")).hexdigest()
 
 
+def template_version() -> tuple[str, str]:
+    """Return the version of the template (from its bumpver.toml) and its git commit (empty strings if unknown)."""
+    root = TEMPLATE_DIR.parent  # the template repository, which holds the variants
+    try:
+        match = re.search(r'^current_version = "([^"]+)"', (root / "bumpver.toml").read_text(encoding="utf-8"), re.M)
+    except OSError:  # e.g., cookiecutter was run on a single variant folder
+        match = None
+    commit = ""
+    if (root / ".git").exists() and shutil.which("git"):
+        result = run(["git", "-C", str(root), "rev-parse", "HEAD"], capture=True)
+        commit = result.stdout.strip() if result.returncode == 0 else ""
+    return (match.group(1) if match else ""), commit
+
+
 def write_manifest(stages: list[dict], note_sha: str | None) -> None:
     """
     Write the project file .scilaunch, which tags the example files for `scilaunch clean`.
@@ -359,8 +375,11 @@ def write_manifest(stages: list[dict], note_sha: str | None) -> None:
         "[template]",
         'name = "research-project (comprehensive)"',
         f"created = {toml_str(date.today().isoformat())}",
-        "",
     ]
+    version, commit = template_version()
+    lines += [f"version = {toml_str(version)}"] if version else []
+    lines += [f"commit = {toml_str(commit)}"] if commit else []
+    lines.append("")
     for stage in stages:
         if not stage["files"]:
             continue
