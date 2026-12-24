@@ -293,7 +293,6 @@ def print_next_steps(
         "Some project files contain TODOs for you (e.g., the keywords in pyproject.toml),\n"
         "and the READMEs have sections for you to fill in. To list them, run:",
         "scilaunch todo",
-        "scilaunch readme",
     )
     if has_examples:
         print_step(

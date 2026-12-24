@@ -128,7 +128,6 @@ if __name__ == "__main__":
         "Some project files contain TODOs for you (e.g., the co-authors in CITATION.cff),\n"
         "and the READMEs have sections for you to fill in. To list them, run:",
         "scilaunch todo",
-        "scilaunch readme",
     )
     if example_stages:
         print_step(

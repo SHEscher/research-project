@@ -85,6 +85,10 @@ if __name__ == "__main__":
             "pip install pre-commit",
             "pre-commit install",
         )
-    print_step("The READMEs have sections for you to fill in. To list them, run:", "scilaunch readme")
+    print_step(
+        "Some project files contain TODOs for you (e.g., the co-authors in CITATION.cff),\n"
+        "and the READMEs have sections for you to fill in. To list them, run:",
+        "scilaunch todo",
+    )
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END
