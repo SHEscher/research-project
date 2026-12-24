@@ -39,10 +39,12 @@ from hooks_common import (  # noqa: E402
     print_step,
     remove_junk,
     remove_placeholder_files,
+    write_project_file,
 )
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
+TEMPLATE_NAME = "research-project (lite)"  # for the project file .scilaunch
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
 # Folder scilaunch was called from (empty with plain cookiecutter)
 CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
@@ -66,6 +68,9 @@ if __name__ == "__main__":
 
     # Put the protection rules on top of .gitignore
     add_protection_rules()
+
+    # Write .scilaunch: the template and its version (committed with the project; lite has no example files)
+    write_project_file(TEMPLATE_NAME, TEMPLATE_DIR)
 
     pre_commit_installed, git_step = True, None
     if INIT_GIT:

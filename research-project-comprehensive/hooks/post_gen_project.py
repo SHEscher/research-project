@@ -46,18 +46,19 @@ from hooks_common import (  # noqa: E402
     add_protection_rules,
     caller_relative_path,
     collect_examples,
-    examples_note_hash,
     find_executable,
     git_init_and_commit,
     install_pre_commit_hook,
     manual_git_commands,
+    note_hashes,
     print_step,
     remove_examples,
     remove_examples_note,
     remove_junk,
     remove_placeholder_files,
     run,
-    write_manifest,
+    write_examples_file,
+    write_project_file,
 )
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
@@ -364,8 +365,10 @@ if __name__ == "__main__":
         remove_examples_note()
         example_stages = []
 
-    # Write .scilaunch: the template, and the example files with hashes (for `scilaunch clean`)
-    write_manifest(TEMPLATE_NAME, TEMPLATE_DIR, example_stages, note_sha=examples_note_hash())
+    # Write .scilaunch (the template, committed) and .scilaunch.examples (the example files with hashes, and the notes
+    # about them in README.md and the BibTeX file, for `scilaunch clean`; ignored by git)
+    write_project_file(TEMPLATE_NAME, TEMPLATE_DIR)
+    write_examples_file(example_stages, note_hashes(["README.md", f"literature/{PROJECT_SLUG}.bib"]))
 
     # Set up the environment first, so that lock files are part of the first commit
     env_python_path, env_name = setup_environment()

@@ -58,8 +58,9 @@ results/**
 # Private configs (e.g., passwords, API keys): code/configs/_*.toml, such as _config.toml
 code/configs/_*.toml
 
-# Local scilaunch project file: lists the example files of this copy of the project for `scilaunch clean`
-.scilaunch
+# Local list of the example files of this copy of the project, for `scilaunch clean`
+# (the project file .scilaunch is committed: it records the template and its version)
+.scilaunch.examples
 
 """
 # Folders whose contents the lines above ignore (apart from READMEs): example files in them never reach git
@@ -69,22 +70,30 @@ GIT_IGNORED_DIRS = tuple(
     if line and not line.startswith(("#", "!")) and line.endswith(("/", "/**"))
 )
 
-# The project file .scilaunch records the template (name, version, commit) and lists the example files of the
-# template (with hashes): they are left out of the first commit, and removable in stages with `scilaunch clean`.
-# Git ignores .scilaunch: the list only applies to this copy of the project (clones have no example files).
-# Its header comments are the same as those that scilaunch's clean.py writes when it updates the file.
+# The project file .scilaunch records the template (name, version, commit); it is committed with the project.
+# The local file .scilaunch.examples lists the example files of the template (with hashes): they are left out of the
+# first commit, and removable in stages with `scilaunch clean`. Git ignores it: the list only applies to this copy of
+# the project (clones have no example files). Its header comments are the same as those that scilaunch's clean.py
+# writes when it updates the file.
 MANIFEST = PROJECT_DIRECTORY / ".scilaunch"
 MANIFEST_HEADER = "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
+EXAMPLES_FILE = PROJECT_DIRECTORY / ".scilaunch.examples"
+EXAMPLES_FILE_HEADER = (
+    "# Example files of this copy of the project, for `scilaunch clean` (git ignores this file):\n"
+    "# https://github.com/SHEscher/scilaunch\n"
+)
 EXAMPLES_HEADER = (
     "# [[examples]] lists the example files of the project template (path = SHA-256 at creation).\n"
     "# Run `scilaunch clean` to review and delete them. Remove an entry to keep a file as your own.\n"
 )
 NOTES_HEADER = (
-    "# [[notes]] marks the note about them in README.md (SHA-256 of its text), removed once they are gone.\n"
+    "# [[notes]] marks the notes about them (e.g., in README.md; SHA-256 of their text), removed once they are gone.\n"
 )
-# The note about the example files in README.md, between marker lines (found the same way by scilaunch's clean.py)
+# A note about the example files, between marker lines (found the same way by scilaunch's clean.py): HTML comments
+# (e.g., in README.md) or %-comment lines (e.g., around the example entry of the project's BibTeX file)
 EXAMPLES_NOTE = re.compile(
-    r"^[ \t]*<!--[ \t]*scilaunch:examples[ \t]*-->[ \t]*\r?\n(.*?)^[ \t]*<!--[ \t]*/scilaunch:examples[ \t]*-->",
+    r"^[ \t]*(?:<!--[ \t]*scilaunch:examples[ \t]*-->|%[ \t]*scilaunch:examples)[ \t]*\r?\n(.*?)"
+    r"^[ \t]*(?:<!--[ \t]*/scilaunch:examples[ \t]*-->|%[ \t]*/scilaunch:examples)",
     re.MULTILINE | re.DOTALL,
 )
 
@@ -257,13 +266,20 @@ def collect_examples(example_stages: list[dict]) -> list[dict]:
     return stages
 
 
-def examples_note_hash() -> str | None:
-    """Return the SHA-256 hash of the note about the example files in README.md (None if its markers are missing)."""
-    match = EXAMPLES_NOTE.search((PROJECT_DIRECTORY / "README.md").read_text(encoding="utf-8"))
-    if match is None:
-        return None
-    # The normalization (whitespace collapsed) must match note_hash() in scilaunch's clean.py
-    return hashlib.sha256(" ".join(match.group(1).split()).encode("utf-8")).hexdigest()
+def note_hashes(files: list[str]) -> list[tuple[str, str]]:
+    """
+    Return the notes about the example files: (file, SHA-256 hash of the note) for each file that has one.
+
+    :param files: files that may hold a note between marker lines (see EXAMPLES_NOTE), relative to the project root
+    """
+    notes = []
+    for file in files:
+        path = PROJECT_DIRECTORY / file
+        match = EXAMPLES_NOTE.search(path.read_text(encoding="utf-8")) if path.is_file() else None
+        if match is not None:
+            # The normalization (whitespace collapsed) must match note_hash() in scilaunch's clean.py
+            notes.append((file, hashlib.sha256(" ".join(match.group(1).split()).encode("utf-8")).hexdigest()))
+    return notes
 
 
 def template_version(template_dir: Path) -> tuple[str, str]:
@@ -284,21 +300,15 @@ def template_version(template_dir: Path) -> tuple[str, str]:
     return (match.group(1) if match else ""), commit
 
 
-def write_manifest(template_name: str, template_dir: Path, stages: list[dict], note_sha: str | None) -> None:
+def write_project_file(template_name: str, template_dir: Path) -> None:
     """
-    Write the project file .scilaunch: the template, and the example files for `scilaunch clean`.
+    Write the project file .scilaunch, which records the template (committed with the project).
 
     :param template_name: name of the template variant, e.g., 'research-project (comprehensive)'
     :param template_dir: folder of the template variant (cookiecutter's `_repo_dir`), for its version and commit
-    :param stages: the stages of example files (see collect_examples()); empty for a project without them
-    :param note_sha: hash of the note about the example files in README.md (see examples_note_hash()), which
-                     `scilaunch clean` removes once no example files are left; None if there is no note
     """
-    header = MANIFEST_HEADER
-    header += EXAMPLES_HEADER if any(stage["files"] for stage in stages) else ""
-    header += NOTES_HEADER if note_sha is not None else ""
     lines = [
-        header,
+        MANIFEST_HEADER,
         "[template]",
         f"name = {toml_str(template_name)}",
         f"created = {toml_str(date.today().isoformat())}",
@@ -306,10 +316,25 @@ def write_manifest(template_name: str, template_dir: Path, stages: list[dict], n
     version, commit = template_version(template_dir)
     lines += [f"version = {toml_str(version)}"] if version else []
     lines += [f"commit = {toml_str(commit)}"] if commit else []
-    lines.append("")
+    MANIFEST.write_text("\n".join([*lines, ""]), encoding="utf-8")
+
+
+def write_examples_file(stages: list[dict], notes: list[tuple[str, str]]) -> None:
+    """
+    Write the local file .scilaunch.examples, which lists the example files for `scilaunch clean` (git ignores it).
+
+    No file is written for a project without example files and notes.
+
+    :param stages: the stages of example files (see collect_examples()); empty for a project without them
+    :param notes: (file, hash) of the notes about the example files (see note_hashes()), which `scilaunch clean`
+                  removes once no example files are left
+    """
+    stages = [stage for stage in stages if stage["files"]]
+    if not stages and not notes:
+        return
+    header = EXAMPLES_FILE_HEADER + (EXAMPLES_HEADER if stages else "") + (NOTES_HEADER if notes else "")
+    lines = [header]
     for stage in stages:
-        if not stage["files"]:
-            continue
         lines += [
             "[[examples]]",
             f"stage = {toml_str(stage['stage'])}",
@@ -320,9 +345,9 @@ def write_manifest(template_name: str, template_dir: Path, stages: list[dict], n
             *(f"{toml_str(file)} = {toml_str(sha)}" for file, sha in stage["files"].items()),
             "",
         ]
-    if note_sha is not None:
-        lines += ["[[notes]]", 'file = "README.md"', f"sha256 = {toml_str(note_sha)}", ""]
-    MANIFEST.write_text("\n".join(lines), encoding="utf-8")
+    for file, sha in notes:
+        lines += ["[[notes]]", f"file = {toml_str(file)}", f"sha256 = {toml_str(sha)}", ""]
+    EXAMPLES_FILE.write_text("\n".join(lines), encoding="utf-8")
 
 
 def remove_examples(stages: list[dict]) -> None:

@@ -13,7 +13,7 @@ from cookiecutter import __version__ as cookiecutter_version
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 # Raise this together with `TEMPLATE_API` in scilaunch's `__init__.py` whenever the template starts to rely on a new
 # scilaunch feature. scilaunch <= 0.3.1 has no `TEMPLATE_API` and counts as 1.
-TEMPLATE_API = 2
+TEMPLATE_API = 3
 
 
 # %% Functions >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
