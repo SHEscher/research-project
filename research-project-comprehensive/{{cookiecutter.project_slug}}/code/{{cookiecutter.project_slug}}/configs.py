@@ -9,6 +9,7 @@ Note:
       the values of 'config.toml'
     * the project root is the folder two levels above this file (code/{{ cookiecutter.project_slug }}/configs.py),
       unless 'paths.PROJECT_ROOT' is set in a config file
+    * the project root becomes the working directory, unless 'SET_WORKING_DIR = false' is set in a config file
 
 Alternatives:
 -----------
@@ -272,7 +273,9 @@ if getattr(config, "SHOW_BANNER", True):
     _w = 95
     print("\n" + ("*" * _w + "\n") * 2 + "\n" + f"{PROJECT_NAME:^{_w}}" + "\n" * 2 + ("*" * _w + "\n") * 2)
 
-# Set the project working directory
-_set_wd(PROJECT_ROOT)
+# Set the project root as working directory (turn it off with SET_WORKING_DIR = false in config.toml, or just for you
+# in _config.toml)
+if getattr(config, "SET_WORKING_DIR", True):
+    _set_wd(PROJECT_ROOT)
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END

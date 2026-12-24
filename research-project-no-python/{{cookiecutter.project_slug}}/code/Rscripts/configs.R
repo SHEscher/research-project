@@ -14,6 +14,7 @@
 #   * 'config.toml' is loaded first, then the private files in sorted order (deep-merged)
 #   * the project root is the folder two levels above the configs/ folder (code/configs/),
 #     unless 'paths.PROJECT_ROOT' is set in a config file
+#   * the project root becomes the working directory, unless 'SET_WORKING_DIR = false' is set in a config file
 #
 # Author: Simon M. Hofmann
 # GitHub: SHEscher
@@ -101,8 +102,9 @@ config$paths <- .resolve_paths(config$paths, PROJECT_ROOT)
 paths <- config$paths
 params <- config$params
 
-# --- Set working directory to PROJECT_ROOT ---
-if (dir.exists(PROJECT_ROOT)) {
+# --- Set working directory to PROJECT_ROOT (turn it off with SET_WORKING_DIR = false in config.toml, or just for you
+# in _config.toml) ---
+if (!isFALSE(config$SET_WORKING_DIR) && dir.exists(PROJECT_ROOT)) {
     cat(sprintf("Current working dir:\t%s\n", getwd()))
     setwd(PROJECT_ROOT)
     cat(sprintf("New working dir:\t%s\n", getwd()))

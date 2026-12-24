@@ -7,6 +7,9 @@
 PROJECT_NAME = "{{ cookiecutter.project_slug }}"
 # Print the project name when the configs are loaded (to turn it off just for you, set it in "_config.toml")
 SHOW_BANNER = true
+# Make the project root the working directory when the configs are loaded (to turn it off just for you, set it in
+# "_config.toml")
+SET_WORKING_DIR = true
 
 # Set paths
 [paths]

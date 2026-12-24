@@ -3,8 +3,10 @@
 #   cp code/configs/private_config.example.toml code/configs/_config.toml
 # Files named "_*.toml" in code/configs/ are ignored by git and loaded after config.toml.
 
-# Your values override those in config.toml, e.g., to turn off the project banner just for you:
+# Your values override those in config.toml, e.g., to turn off the project banner or the change of the working
+# directory just for you:
 # SHOW_BANNER = false
+# SET_WORKING_DIR = false
 
 [contact]
 email = "YOUR_EMAIL"
