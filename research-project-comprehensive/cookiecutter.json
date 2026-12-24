@@ -22,6 +22,7 @@
         "marimo",
         "jupyter"
     ],
+    "example_files": true,
     "init_git": true,
     "open_source_license": [
         "MIT license",
@@ -63,6 +64,7 @@
             "marimo": "marimo (recommended: reactive notebooks, stored as plain Python files)",
             "jupyter": "Jupyter (.ipynb, registers the environment as Jupyter kernel)"
         },
+        "example_files": "Add example files (data, literature, code) that show how to use the project structure?",
         "init_git": "Initialize a git repository in the project folder:",
         "open_source_license": "Select an (open source) license"
     }

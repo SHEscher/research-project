@@ -4,6 +4,7 @@
     "project_short_description": "{{ cookiecutter.project_name}} comprises great reproducible research",
     "full_name": "NAME LASTNAME",
     "email": "NAME@EXAMPLE.com",
+    "example_files": true,
     "init_git": true,
     "open_source_license": [
         "MIT license",
@@ -24,6 +25,7 @@
         "project_short_description": "Write a short project description:",
         "full_name": "Provide the full name of the main author:",
         "email": "Provide the author's email:",
+        "example_files": "Add example files (data, literature) that show how to use the project structure?",
         "init_git": "Initialize a git repository in the project folder:",
         "open_source_license": "Select an (open source) license"
     }

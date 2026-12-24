@@ -4,6 +4,7 @@ This hook is run after cookiecutter finishes creating the project.
 
 It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
 tags the template's example files in the project file .scilaunch (kept out of git, like the example files),
+or removes them if the user chose a project without them (example_files),
 sets up the project environment with the chosen package manager (and a Jupyter kernel, if Jupyter is the chosen
 notebook tool), makes the first git commit
 (incl. lock files, without the example files), and installs the git pre-commit hook.
@@ -51,6 +52,8 @@ from hooks_common import (  # noqa: E402
     install_pre_commit_hook,
     manual_git_commands,
     print_step,
+    remove_examples,
+    remove_examples_note,
     remove_junk,
     remove_placeholder_files,
     run,
@@ -68,6 +71,8 @@ NOTEBOOK_FILES = {
     "jupyter": f"code/notebooks/{PROJECT_SLUG}.ipynb",
 }
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
+# Whether the project keeps the example files of the template (else the hook removes them)
+EXAMPLE_FILES = {% if cookiecutter.example_files %}True{% else %}False{% endif %}
 # Folder scilaunch was called from (empty with plain cookiecutter)
 CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
 
@@ -260,6 +265,7 @@ def print_next_steps(
     notebook_ready: bool,
     git_step: tuple[str, ...] | None,
     pre_commit_installed: bool,
+    has_examples: bool,
 ) -> None:
     """
     Print the next steps for the user (all commands are meant to be run in the project folder).
@@ -269,6 +275,7 @@ def print_next_steps(
     :param notebook_ready: whether the notebook tool can use the environment
     :param git_step: how to finish the git setup by hand (None if git is done)
     :param pre_commit_installed: whether the git pre-commit hook is installed
+    :param has_examples: whether the project has example files (to review and delete with `scilaunch clean`)
     """
     print(f"{GREEN}\n\nI am done creating the new research project in: {PROJECT_DIRECTORY}\n{RESET}")
     print_step("To enter your new project, run:", f"cd {caller_relative_path(PROJECT_DIRECTORY, CALLER_DIR)}")
@@ -288,11 +295,12 @@ def print_next_steps(
         "scilaunch todo",
         "scilaunch readme",
     )
-    print_step(
-        "The template comes with example files (data, literature, code, etc.).\n"
-        "After orientation, review and delete them by running:",
-        "scilaunch clean",
-    )
+    if has_examples:
+        print_step(
+            "The template comes with example files (data, literature, code, etc.).\n"
+            "After orientation, review and delete them by running:",
+            "scilaunch clean",
+        )
 
 
 def guarded(step: str, func: Callable, *args: Any, fallback: Any = None) -> Any:
@@ -350,8 +358,14 @@ if __name__ == "__main__":
     # Put the protection rules on top of .gitignore
     add_protection_rules()
 
-    # Tag the example files (before anything else changes them)
+    # Find the example files (before anything else changes them), and remove them if the user does not want them
     example_stages = collect_examples(EXAMPLE_STAGES)
+    if not EXAMPLE_FILES:
+        remove_examples(example_stages)
+        remove_examples_note()
+        example_stages = []
+
+    # Write .scilaunch: the template, and the example files with hashes (for `scilaunch clean`)
     write_manifest(TEMPLATE_NAME, TEMPLATE_DIR, example_stages, note_sha=examples_note_hash())
 
     # Set up the environment first, so that lock files are part of the first commit
@@ -395,6 +409,7 @@ if __name__ == "__main__":
         env_ready and (NOTEBOOK != "jupyter" or kernel_registered),
         git_step,
         pre_commit_installed,
+        bool(example_stages),
     )
     if FAILED_STEPS:
         print_failed_steps(env_name, env_ready=env_ready, kernel_registered=kernel_registered)

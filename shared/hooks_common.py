@@ -25,7 +25,7 @@ import shutil
 import subprocess
 import sys
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_DIRECTORY = Path.cwd().resolve()  # cookiecutter runs the hooks in the new project folder
@@ -72,11 +72,14 @@ GIT_IGNORED_DIRS = tuple(
 # The project file .scilaunch records the template (name, version, commit) and lists the example files of the
 # template (with hashes): they are left out of the first commit, and removable in stages with `scilaunch clean`.
 # Git ignores .scilaunch: the list only applies to this copy of the project (clones have no example files).
+# Its header comments are the same as those that scilaunch's clean.py writes when it updates the file.
 MANIFEST = PROJECT_DIRECTORY / ".scilaunch"
-MANIFEST_HEADER = (
-    "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
+MANIFEST_HEADER = "# scilaunch project file: https://github.com/SHEscher/scilaunch\n"
+EXAMPLES_HEADER = (
     "# [[examples]] lists the example files of the project template (path = SHA-256 at creation).\n"
     "# Run `scilaunch clean` to review and delete them. Remove an entry to keep a file as your own.\n"
+)
+NOTES_HEADER = (
     "# [[notes]] marks the note about them in README.md (SHA-256 of its text), removed once they are gone.\n"
 )
 # The note about the example files in README.md, between marker lines (found the same way by scilaunch's clean.py)
@@ -287,12 +290,15 @@ def write_manifest(template_name: str, template_dir: Path, stages: list[dict], n
 
     :param template_name: name of the template variant, e.g., 'research-project (comprehensive)'
     :param template_dir: folder of the template variant (cookiecutter's `_repo_dir`), for its version and commit
-    :param stages: the stages of example files (see collect_examples())
+    :param stages: the stages of example files (see collect_examples()); empty for a project without them
     :param note_sha: hash of the note about the example files in README.md (see examples_note_hash()), which
                      `scilaunch clean` removes once no example files are left; None if there is no note
     """
+    header = MANIFEST_HEADER
+    header += EXAMPLES_HEADER if any(stage["files"] for stage in stages) else ""
+    header += NOTES_HEADER if note_sha is not None else ""
     lines = [
-        MANIFEST_HEADER,
+        header,
         "[template]",
         f"name = {toml_str(template_name)}",
         f"created = {toml_str(date.today().isoformat())}",
@@ -317,6 +323,51 @@ def write_manifest(template_name: str, template_dir: Path, stages: list[dict], n
     if note_sha is not None:
         lines += ["[[notes]]", 'file = "README.md"', f"sha256 = {toml_str(note_sha)}", ""]
     MANIFEST.write_text("\n".join(lines), encoding="utf-8")
+
+
+def remove_examples(stages: list[dict]) -> None:
+    """
+    Remove the example files (for a project without them), and the example folders that this empties.
+
+    Like `scilaunch clean`, it removes the folders in (or below) the "dirs" of a stage that held a removed file,
+    bottom-up, if nothing is left in them. Other folders stay, even if they are empty now (e.g., literature/pdfs/).
+
+    :param stages: the stages of example files (see collect_examples())
+    """
+    print("\nRemoving the example files ...")
+    for stage in stages:
+        emptied = set()  # folders that held a removed file, up to the listed example folder
+        for file in stage["files"]:
+            (PROJECT_DIRECTORY / file).unlink()
+            folder = PurePosixPath(file).parent
+            for top in map(PurePosixPath, stage["dirs"]):
+                if folder.is_relative_to(top):
+                    emptied.update([folder, *(parent for parent in folder.parents if parent.is_relative_to(top))])
+        for folder in sorted(emptied, key=lambda f: len(f.parts), reverse=True):  # bottom-up
+            path = PROJECT_DIRECTORY / folder
+            if path.is_dir() and not path.is_symlink() and not any(path.iterdir()):
+                path.rmdir()
+
+
+def remove_examples_note() -> None:
+    """Remove the note about the example files from README.md, incl. its marker lines (for a project without them)."""
+    readme = PROJECT_DIRECTORY / "README.md"
+    with open(readme, encoding="utf-8", newline="") as f:  # newline="": keep the line endings
+        text = f.read()
+    match = EXAMPLES_NOTE.search(text)
+    if match is None:
+        return
+    # Cut out the lines of the note, and leave one blank line where the two sides meet (as `scilaunch clean` does)
+    before = text[: match.start()].splitlines(keepends=True)
+    after = text[match.end() :].splitlines(keepends=True)  # starts with the rest of the closing marker line
+    while before and not before[-1].strip():
+        before.pop()
+    while after and not after[0].strip():
+        after.pop(0)
+    if before and after:
+        before.append("\r\n" if before[-1].endswith("\r\n") else "\n")
+    with open(readme, "w", encoding="utf-8", newline="") as f:
+        f.write("".join(before + after))
 
 
 # git

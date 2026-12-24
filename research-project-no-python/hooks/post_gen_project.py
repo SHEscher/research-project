@@ -3,8 +3,9 @@
 This hook is run after cookiecutter finishes creating the project.
 
 It cleans up the project folder (incl. .DS_Store files and __pycache__ folders copied from the template),
-tags the example files in the project file .scilaunch (for `scilaunch clean`), makes the first git commit
-(without the example files), and installs the git pre-commit hook.
+tags the example files in the project file .scilaunch (for `scilaunch clean`), or removes them if the user chose
+a project without them (example_files), makes the first git commit (without the example files),
+and installs the git pre-commit hook.
 
 The code that all template variants share is in shared/hooks_common.py of the template repository.
 """
@@ -40,6 +41,8 @@ from hooks_common import (  # noqa: E402
     git_init_and_commit,
     install_pre_commit_hook,
     print_step,
+    remove_examples,
+    remove_examples_note,
     remove_junk,
     remove_placeholder_files,
     write_manifest,
@@ -48,6 +51,8 @@ from hooks_common import (  # noqa: E402
 # %% Set global vars & paths >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o
 PROJECT_SLUG = "{{ cookiecutter.project_slug }}"
 INIT_GIT = {% if cookiecutter.init_git %}True{% else %}False{% endif %}
+# Whether the project keeps the example files of the template (else the hook removes them)
+EXAMPLE_FILES = {% if cookiecutter.example_files %}True{% else %}False{% endif %}
 # Folder scilaunch was called from (empty with plain cookiecutter)
 CALLER_DIR = "{{ cookiecutter._caller_dir | replace('\\', '\\\\') | replace('"', '\\"') }}"
 
@@ -90,8 +95,14 @@ if __name__ == "__main__":
     # Put the protection rules on top of .gitignore
     add_protection_rules()
 
-    # Tag the example files (before anything else changes them)
+    # Find the example files (before anything else changes them), and remove them if the user does not want them
     example_stages = collect_examples(EXAMPLE_STAGES)
+    if not EXAMPLE_FILES:
+        remove_examples(example_stages)
+        remove_examples_note()
+        example_stages = []
+
+    # Write .scilaunch: the template, and the example files with hashes (for `scilaunch clean`)
     write_manifest(TEMPLATE_NAME, TEMPLATE_DIR, example_stages, note_sha=examples_note_hash())
 
     pre_commit_installed, git_step = True, None
@@ -119,10 +130,11 @@ if __name__ == "__main__":
         "scilaunch todo",
         "scilaunch readme",
     )
-    print_step(
-        "The template comes with example files (data and literature).\n"
-        "After orientation, review and delete them by running:",
-        "scilaunch clean",
-    )
+    if example_stages:
+        print_step(
+            "The template comes with example files (data and literature).\n"
+            "After orientation, review and delete them by running:",
+            "scilaunch clean",
+        )
 
 # o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o >><< o END
