@@ -8,7 +8,8 @@ Note:
     * 'config.toml' is loaded first, then the private files in sorted order; their values update (deep-merge)
       the values of 'config.toml'
     * the project root is the folder two levels above this file (code/{{ cookiecutter.project_slug }}/configs.py),
-      unless 'paths.PROJECT_ROOT' is set in a config file
+      unless 'paths.PROJECT_ROOT' is set in a config file (as an absolute path)
+    * all relative paths in [paths] become absolute paths (relative to the project root)
     * the project root becomes the working directory, unless 'SET_WORKING_DIR = false' is set in a config file
 
 Alternatives:
@@ -254,9 +255,9 @@ if hasattr(config.paths, "PROJECT_ROOT"):
 else:
     # The project root is two levels above this file: PROJECT_ROOT/code/{{ cookiecutter.project_slug }}/configs.py
     PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
-    # Set the root path to the config file & update paths
     config.paths.PROJECT_ROOT = PROJECT_ROOT
-    config.paths.update_paths()
+# Make the relative paths absolute (relative to PROJECT_ROOT), so they do not depend on the working directory
+config.paths.update_paths()
 
 # Prepare logging
 config.logging.update_paths(parent_path=PROJECT_ROOT, for_logging=True)
