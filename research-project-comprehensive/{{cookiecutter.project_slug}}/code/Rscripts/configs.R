@@ -6,7 +6,7 @@
 # Usage:
 #   source("code/Rscripts/configs.R")
 #   # Then access: config, paths, params, PROJECT_NAME, PROJECT_ROOT
-#   # Example: print(config$paths$data_dir) or print(PROJECT_ROOT)
+#   # Example: print(config$paths$DATA) or print(PROJECT_ROOT)
 #
 # Note:
 #   * store private configs (e.g., passwords, API keys) next to 'config.toml' in files named "_*.toml",
