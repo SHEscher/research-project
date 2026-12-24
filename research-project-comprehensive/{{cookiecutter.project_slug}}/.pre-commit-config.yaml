@@ -20,3 +20,10 @@ repos:
         entry: "Data files belong in data/. To commit them anyway, run `SKIP=no-data-files git commit ...`, or add their paths to `exclude` of the hook 'no-data-files' in .pre-commit-config.yaml:"
         files: '(?i)\.(csv|tsv|xlsx?|ods|sav|dta|sas7bdat|mat|rds|rdata|rda|feather|parquet|h5|hdf5|nii|nii\.gz|mgz|edf|bdf|fif|vhdr|eeg|set|fdt|pkl|pickle|npy|npz)$'
         exclude: '^(data|results|organization)/'
+
+  # Remove outputs from Jupyter notebooks (.ipynb) before each commit, since outputs can contain data (e.g., tables).
+  # If the hook strips a notebook, the commit stops: stage the notebook again (git add) and commit once more
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.9.2
+    hooks:
+      - id: nbstripout
